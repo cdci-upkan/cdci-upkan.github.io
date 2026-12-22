@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administration & Modération | CDCI-UPKAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <div id="navbar-placeholder"></div>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 w-full">
+
+        <!-- Header -->
+        <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-2xl font-bold">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black text-white">Panel Administration CDCI-UPKAN</h1>
+                    <p class="text-xs text-slate-400">Gestion des candidatures, validation des mémoires et planification des séminaires</p>
+                </div>
+            </div>
+            <a href="dashboard.html" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">
+                <i class="fas fa-arrow-left mr-2"></i>Retour Dashboard
+            </a>
+        </div>
+
+        <!-- Pending Membership Applications -->
+        <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
+            <h2 class="text-xl font-bold text-white">Demandes d'Adhésion en Attente</h2>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                    <thead class="bg-slate-900 text-xs uppercase text-slate-400 border-b border-slate-800">
+                        <tr>
+                            <th class="p-4">Candidat</th>
+                            <th class="p-4">Matricule / Promotion</th>
+                            <th class="p-4">Cellule Visée</th>
+                            <th class="p-4">Motivation</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applications-tbody" class="divide-y divide-slate-800/60">
+                        <tr>
+                            <td colspan="5" class="p-6 text-center text-slate-400 text-sm">Chargement des candidatures depuis Supabase...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <script src="js/supabase-config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            setTimeout(async () => {
+                if (supabaseClient) {
+                    const session = await CDCIAuth.getSession();
+                    if (!session) {
+                        alert("Accès restreint. Veuillez vous connecter avec un compte administrateur.");
+                        window.location.href = 'index.html';
+                        return;
+                    }
+                    const profile = await CDCIAuth.getUserProfile(session.user.id);
+                    if (!profile || (profile.role !== 'admin' && profile.role !== 'cell_lead')) {
+                        alert("Accès non autorisé. Réservé aux administrateurs et chefs de cellules.");
+                        window.location.href = 'dashboard.html';
+                        return;
+                    }
+                }
+                await loadApplications();
+            }, 500);
+        });
+
+        async function loadApplications() {
+            const tbody = document.getElementById('applications-tbody');
+            if (!supabaseClient) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Supabase non initialisé.</td></tr>';
+                return;
+            }
+
+            try {
+                const { data: apps, error } = await supabaseClient
+                    .from('membership_applications')
+                    .select('*')
+                    .eq('status', 'PENDING')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                if (!apps || apps.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucune demande d\'adhésion en attente pour le moment.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = apps.map(app => `
+                    <tr>
+                        <td class="p-4 font-semibold text-white">${app.nom_complet}<br><span class="text-xs text-slate-400">${app.email}</span></td>
+                        <td class="p-4">${app.matricule}</td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs">${app.preferred_cell_id}</span></td>
+                        <td class="p-4 text-xs text-slate-400 max-w-xs truncate">${app.motivation}</td>
+                        <td class="p-4 text-right space-x-2">
+                            <button onclick="updateAppStatus(${app.id}, 'APPROVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 text-xs font-semibold hover:bg-emerald-600/30">Valider</button>
+                            <button onclick="updateAppStatus(${app.id}, 'REJECTED')" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/30 text-red-400 text-xs font-semibold hover:bg-red-600/30">Rejeter</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error("Erreur chargement candidatures :", err);
+                tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucune demande d\'adhésion en attente pour le moment.</td></tr>';
+            }
+        }
+
+        async function updateAppStatus(id, newStatus) {
+            if (!supabaseClient) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('membership_applications')
+                    .update({ status: newStatus })
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                alert(`Candidature ${newStatus === 'APPROVED' ? 'validée' : 'rejetée'} avec succès !`);
+                loadApplications();
+            } catch (err) {
+                console.error("Erreur mise à jour statut :", err);
+                alert("Erreur lors de la mise à jour : " + err.message);
+            }
+        }
+    </script>
+</body>
+</html>

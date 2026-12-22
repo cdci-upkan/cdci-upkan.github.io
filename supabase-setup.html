@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation Technique | CDCI-UPKAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <div id="navbar-placeholder"></div>
+
+    <header class="py-16 bg-slate-900/65 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="px-4 py-1.5 rounded-full bg-indigo-950 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tracking-wide uppercase mb-4 inline-block">
+                Documentation & Références
+            </span>
+            <h1 class="text-4xl lg:text-5xl font-black text-white mb-4">Documentation Technique du CDCI-UPKAN</h1>
+            <p class="max-w-3xl mx-auto text-slate-400 text-base">
+                Présentation des spécifications académiques et techniques du portail de l'Université Pédagogique de Kananga.
+            </p>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
+
+        <!-- Section: Résumé Institutionnel -->
+        <section class="glass-card p-8 lg:p-10 rounded-3xl border border-indigo-500/30 space-y-6">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Cadre Académique et Scientifique</h2>
+                    <p class="text-xs text-slate-400">Université Pédagogique de Kananga (UPKAN)</p>
+                </div>
+            </div>
+            <div class="text-slate-300 text-sm leading-relaxed space-y-4">
+                <p>
+                    Le Campus des Développeurs et Chercheurs en Informatique de l'UPKAN (CDCI-UPKAN) a pour mission de fédérer les compétences en informatique afin de stimuler la recherche scientifique, le génie logiciel et la transformation numérique de l'institution.
+                </p>
+                <p>
+                    Devise : <strong class="text-cyan-400">« Concevoir • Digitaliser • Innover »</strong>
+                </p>
+            </div>
+        </section>
+
+        <!-- Section: Rôle du Bureau Exécutif -->
+        <section class="glass-card p-8 lg:p-10 rounded-3xl border border-indigo-500/30 space-y-6">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-users-cog"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Gouvernance & Administration</h2>
+                    <p class="text-xs text-slate-400">Attributions du Bureau Exécutif et des Cellules</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-300">
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-check-circle text-emerald-400 mr-2"></i>Validation des Adhésions</h3>
+                    <p class="text-xs text-slate-400">Examen et validation des candidatures des étudiants, enseignants et partenaires par les administrateurs.</p>
+                </div>
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-graduation-cap text-cyan-400 mr-2"></i>Clinique de Rédaction</h3>
+                    <p class="text-xs text-slate-400">Suivi et relecture méthodologique des mémoires et TFC des récipiendaires de Licence et Master.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <script src="js/supabase-config.js"></script>
+</body>
+</html>

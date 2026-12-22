@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord Membre | CDCI-UPKAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <div id="navbar-placeholder"></div>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 w-full">
+
+        <!-- Welcome Header -->
+        <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center space-x-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white text-2xl font-bold">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black text-white" id="user-fullname">Espace Membre CDCI</h1>
+                    <p class="text-xs text-indigo-300 font-semibold" id="user-role-cell">Cellule Génie Logiciel • Membre Effectif</p>
+                </div>
+            </div>
+            <div class="flex space-x-3">
+                <a href="admin.html" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-xs border border-cyan-500/30 flex items-center space-x-2">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Panel Administration</span>
+                </a>
+                <button onclick="CDCIAuth.signOut()" class="px-4 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 font-semibold text-xs border border-red-500/30 flex items-center space-x-2">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Déconnexion</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+            <!-- Quick Stats -->
+            <div class="glass-card p-6 rounded-2xl border border-slate-800 flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold text-white">4 / 5</div>
+                    <div class="text-xs text-slate-400">Exposés suivis ce semestre</div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl border border-slate-800 flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold text-white">En Cours</div>
+                    <div class="text-xs text-slate-400">Statut Suivi Mémoire / TFC</div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl border border-slate-800 flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-code-branch"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold text-white">1 Projet</div>
+                    <div class="text-xs text-slate-400">Assigné (UPKAN-DELIB)</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Section: Suivi de Mémoire & Relecture -->
+        <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold text-white">État d'Avancement de votre Mémoire / TFC</h2>
+                <a href="accompagnement.html" class="text-xs text-cyan-400 font-semibold hover:underline"><i class="fas fa-plus mr-1"></i>Nouvelle soumission</a>
+            </div>
+
+            <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                    <div>
+                        <span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs font-semibold">Master • Ingénierie Logicielle</span>
+                        <h3 class="text-lg font-bold text-white mt-1">Conception et Implémentation d'une Plateforme Cloud pour l'UPKAN</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-amber-950 text-amber-400 text-xs font-semibold">En Cours de Relecture</span>
+                </div>
+                <div class="text-xs text-slate-400 space-y-1">
+                    <p><strong class="text-slate-300">Encadreur assigné :</strong> Prof. Dr. Parrain Scientifique</p>
+                    <p><strong class="text-slate-300">Dernier commentaire :</strong> « Problématique bien cadrée. Préciser l'architecture de la base de données relationnelle au chapitre 3. »</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <script src="js/supabase-config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            setTimeout(async () => {
+                if (supabaseClient) {
+                    const session = await CDCIAuth.getSession();
+                    if (!session) {
+                        alert("Veuillez vous connecter pour accéder à votre tableau de bord.");
+                        window.location.href = 'index.html';
+                        return;
+                    }
+                    const profile = await CDCIAuth.getUserProfile(session.user.id);
+                    if (profile && profile.nom_complet) {
+                        document.getElementById('user-fullname').textContent = profile.nom_complet;
+                    }
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>

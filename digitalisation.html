@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digitalisation des Services UPKAN | CDCI-UPKAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <div id="navbar-placeholder"></div>
+
+    <header class="py-16 bg-slate-900/65 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="px-4 py-1.5 rounded-full bg-indigo-950 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tracking-wide uppercase mb-4 inline-block">
+                Transformation Numérique Institutionnelle
+            </span>
+            <h1 class="text-4xl lg:text-5xl font-black text-white mb-4">Digitalisation des Services de l'UPKAN</h1>
+            <p class="max-w-3xl mx-auto text-slate-400 text-base">
+                Audits des processus administratifs manuels, rédaction de cahiers des charges et propositions de prototypes fonctionnels soumis à la hiérarchie.
+            </p>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+
+        <!-- Intro context -->
+        <section class="glass-card p-8 lg:p-12 rounded-3xl border border-emerald-500/30">
+            <div class="flex items-center space-x-4 mb-6">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-university"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Mission de Modernisation Administrative</h2>
+                    <p class="text-xs text-slate-400">Cellule Digitalisation des Services (DIGITAL_UPKAN)</p>
+                </div>
+            </div>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                Conformément au cahier des charges soumis aux autorités académiques de l'UPKAN, le CDCI-UPKAN identifie les processus administratifs et académiques encore entièrement manuels (inscriptions, gestion des fiches de cotations, délibérations, gestion de la bibliothèque) pour concevoir des solutions numériques sécurisées, fiables et ergonomiques.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-search text-emerald-400 mr-2"></i>1. Audit des Processus</h3>
+                    <p class="text-xs text-slate-400">Analyse des flux de travail actuels, identification des goulots d'étranglement et pertes de temps.</p>
+                </div>
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-file-code text-cyan-400 mr-2"></i>2. Cahier des Charges</h3>
+                    <p class="text-xs text-slate-400">Rédaction des spécifications fonctionnelles détaillées et modélisation UML/MCD des bases de données.</p>
+                </div>
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-rocket text-indigo-400 mr-2"></i>3. Prototype & Déploiement</h3>
+                    <p class="text-xs text-slate-400">Développement de maquettes interactives et soumission pour validation institutionnelle et déploiement pilote.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pilotes Actuels -->
+        <section class="space-y-8">
+            <h2 class="text-2xl font-bold text-white">Services Pilotes en Cours d'Étude</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                <div class="glass-card p-8 rounded-3xl border border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs font-semibold">Service Académique</span>
+                        <span class="text-xs text-emerald-400 font-semibold"><i class="fas fa-check-circle mr-1"></i>Spécifications Validées</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">UPKAN-DELIB : Automatisation des Délibérations</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        Remplacement des calculs manuels de moyennes par un système centralisé sécurisé, calcul automatique des crédits LMD, gestion des délibérations par jury et édition instantanée des procès-verbaux officiels.
+                    </p>
+                    <div class="pt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+                        <span><i class="fas fa-user-tie mr-1 text-indigo-400"></i>Responsable : Cellule Software</span>
+                        <a href="projets.html" class="text-cyan-400 font-semibold hover:underline">Voir le prototype <i class="fas fa-arrow-right ml-1"></i></a>
+                    </div>
+                </div>
+
+                <div class="glass-card p-8 rounded-3xl border border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-purple-950 text-purple-400 text-xs font-semibold">Bibliothèque & Recherche</span>
+                        <span class="text-xs text-amber-400 font-semibold"><i class="fas fa-clock mr-1"></i>En Audit Actuel</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">UPKAN-BIBLIO : Gestion Numérique des Ouvrages & TFC</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        Répertoire numérique centralisé de tous les TFC et mémoires soutenus à l'UPKAN, avec moteur de recherche par mots-clés, auteur, département et prévention du plagiat.
+                    </p>
+                    <div class="pt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+                        <span><i class="fas fa-user-tie mr-1 text-purple-400"></i>Responsable : Cellule Research</span>
+                        <span class="text-slate-500">Rapport en préparation</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <script src="js/supabase-config.js"></script>
+</body>
+</html>

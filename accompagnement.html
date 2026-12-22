@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accompagnement LMD & Clinique de Rédaction | CDCI-UPKAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <div id="navbar-placeholder"></div>
+
+    <header class="py-16 bg-slate-900/65 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="px-4 py-1.5 rounded-full bg-indigo-950 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tracking-wide uppercase mb-4 inline-block">
+                Clinique Scientifique LMD
+            </span>
+            <h1 class="text-4xl lg:text-5xl font-black text-white mb-4">Accompagnement Licence & Master</h1>
+            <p class="max-w-3xl mx-auto text-slate-400 text-base">
+                Rigueur méthodologique, normes bibliographiques, relecture structurée et suivi d'avancement des TFC et mémoires.
+            </p>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+
+        <!-- Section: Soumission de Sujet / Mémoire -->
+        <section class="glass-card p-8 lg:p-12 rounded-3xl border border-indigo-500/30">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center text-2xl font-bold">
+                        <i class="fas fa-file-invoice"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white">Soumettre un Sujet pour Relecture</h2>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Bénéficiez de l'avis critique d'un encadreur ou parrain scientifique sur votre problématique, vos objectifs et votre diagramme conceptuel.
+                    </p>
+                    <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs text-slate-300 space-y-2">
+                        <p><i class="fas fa-check text-emerald-400 mr-2"></i>Validation de la problématique</p>
+                        <p><i class="fas fa-check text-emerald-400 mr-2"></i>Vérification des normes APA / IEEE</p>
+                        <p><i class="fas fa-check text-emerald-400 mr-2"></i>Suivi d'étape par chapitre</p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <form id="thesis-form" onsubmit="handleThesisSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Cycle d'Études</label>
+                                <select id="thesis-cycle" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500">
+                                    <option value="LICENCE">Licence (TFC / Rapport de Stage)</option>
+                                    <option value="MASTER">Master (Mémoire de Recherche)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Matricule UPKAN</label>
+                                <input type="text" id="thesis-matricule" required placeholder="Ex. 2023-INF-042" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Titre Provisoire du Sujet</label>
+                            <input type="text" id="thesis-title" required placeholder="Ex. Conception d'un système intelligent de gestion..." class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Résumé / Problématique (Abstract)</label>
+                            <textarea id="thesis-abstract" rows="4" required placeholder="Décrivez brièvement le contexte, le problème constaté et la solution proposée..." class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500"></textarea>
+                        </div>
+                        <button type="submit" class="px-8 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 hover:opacity-95 transition-opacity">
+                            Envoyer pour Relecture & Suivi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Modèles & Guides Méthodologiques -->
+        <section class="space-y-6">
+            <h2 class="text-2xl font-bold text-white">Bibliothèque de Modèles & Guides (Templates)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-2xl glass-card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl mb-4 font-bold">
+                            <i class="fas fa-file-word"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Template Officiel Mémoire LMD</h3>
+                        <p class="text-slate-400 text-sm mb-4">Modèle Word formaté selon les exigences académiques de l'UPKAN (police, marges, interlignes, styles).</p>
+                    </div>
+                    <a href="#" class="inline-flex items-center text-cyan-400 text-xs font-semibold hover:underline"><i class="fas fa-download mr-2"></i>Télécharger le Template (.docx)</a>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl glass-card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center text-xl mb-4 font-bold">
+                            <i class="fas fa-project-diagram"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Guide de Modélisation UML & Merise</h3>
+                        <p class="text-slate-400 text-sm mb-4">Règles de conception des diagrammes de cas d'utilisation, classes, MCD/MLD et dictionnaire des données.</p>
+                    </div>
+                    <a href="#" class="inline-flex items-center text-cyan-400 text-xs font-semibold hover:underline"><i class="fas fa-download mr-2"></i>Télécharger le Guide (.pdf)</a>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl glass-card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center text-xl mb-4 font-bold">
+                            <i class="fas fa-book-reader"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Normes Bibliographiques APA 7e Éd.</h3>
+                        <p class="text-slate-400 text-sm mb-4">Mémo pratique pour la citation des sources, articles scientifiques, livres et sites web dans les travaux.</p>
+                    </div>
+                    <a href="#" class="inline-flex items-center text-cyan-400 text-xs font-semibold hover:underline"><i class="fas fa-download mr-2"></i>Télécharger le Mémo (.pdf)</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <script src="js/supabase-config.js"></script>
+    <script>
+        async function handleThesisSubmit(e) {
+            e.preventDefault();
+            alert("Votre demande de relecture et suivi de mémoire a été transmise avec succès au comité de recherche !");
+            document.getElementById('thesis-form').reset();
+        }
+    </script>
+</body>
+</html>
