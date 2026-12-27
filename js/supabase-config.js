@@ -76,6 +76,487 @@ const CDCIAuth = {
         if (!supabaseClient) return;
         await supabaseClient.auth.signOut();
         window.location.href = 'index.html';
+    },
+
+    async updateProfileInfo({ pseudo, avatar_url, telephone }) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await this.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        const updates = {};
+        if (pseudo !== undefined) updates.pseudo = pseudo;
+        if (avatar_url !== undefined) updates.avatar_url = avatar_url;
+        if (telephone !== undefined) updates.telephone = telephone;
+
+        const { data, error } = await supabaseClient
+            .from('profiles')
+            .update(updates)
+            .eq('id', session.user.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    async updateUserPassword(currentPassword, newPassword) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await this.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        // 1. Re-authentifier avec l'ancien mot de passe
+        const { error: signInError } = await supabaseClient.auth.signInWithPassword({
+            email: session.user.email,
+            password: currentPassword
+        });
+
+        if (signInError) {
+            throw new Error("L'ancien mot de passe est incorrect. Vérification échouée.");
+        }
+
+        // 2. Mettre à jour avec le nouveau mot de passe
+        const { data, error } = await supabaseClient.auth.updateUser({
+            password: newPassword
+        });
+
+        if (error) throw error;
+        return data;
+    }
+};
+
+// ============================================================================
+// MODULE MESSAGERIE INTERNE (CDCIMessaging)
+// ============================================================================
+const CDCIMessaging = {
+    async getAllMembers() {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('profiles')
+                .select('id, nom_complet, pseudo, avatar_url, role, promotion, matricule_upkan, statut_compte')
+                .eq('statut_compte', 'active')
+                .order('nom_complet', { ascending: true });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getAllMembers:', e);
+            return [];
+        }
+    },
+
+    async getConversation(otherUserId) {
+        if (!supabaseClient) return [];
+        const session = await CDCIAuth.getSession();
+        if (!session) return [];
+        const currentUserId = session.user.id;
+
+        try {
+            const { data, error } = await supabaseClient
+                .from('messages')
+                .select('*')
+                .or(`and(sender_id.eq.${currentUserId},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${currentUserId})`)
+                .order('created_at', { ascending: true });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getConversation:', e);
+            return [];
+        }
+    },
+
+    async sendMessage(receiverId, content) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await CDCIAuth.getSession();
+        if (!session) throw new Error("Non connecté");
+        const currentUserId = session.user.id;
+
+        // Vérifier si l'expéditeur a été restreint pour ce destinataire spécifique par l'admin
+        const senderProfile = await CDCIAuth.getUserProfile(currentUserId);
+        const blockedList = senderProfile?.blocked_recipient_ids || [];
+        if (Array.isArray(blockedList) && blockedList.includes(receiverId)) {
+            throw new Error("Votre compte a été restreint par l'administration. Vous ne pouvez plus envoyer de messages à cet utilisateur.");
+        }
+
+        const { data, error } = await supabaseClient
+            .from('messages')
+            .insert([{
+                sender_id: currentUserId,
+                receiver_id: receiverId,
+                content: content
+            }])
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    subscribeToMessages(currentUserId, onNewMessageCallback) {
+        if (!supabaseClient) return null;
+        return supabaseClient
+            .channel('public:messages')
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'messages',
+                    filter: `receiver_id=eq.${currentUserId}`
+                },
+                (payload) => {
+                    if (onNewMessageCallback) onNewMessageCallback(payload.new);
+                }
+            )
+            .subscribe();
+    },
+
+    async reportMessage({ messageId, reportedUserId, messageContent, reason }) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await CDCIAuth.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        const { data, error } = await supabaseClient
+            .from('message_reports')
+            .insert([{
+                reporter_id: session.user.id,
+                reported_user_id: reportedUserId,
+                message_id: messageId,
+                message_content: messageContent,
+                reason: reason
+            }]);
+
+        if (error) throw error;
+        return data;
+    }
+};
+
+// ============================================================================
+// MODULE FIL D'ACTUALITÉS PUBLIQUES (CDCINewsfeed)
+// ============================================================================
+const CDCINewsfeed = {
+    // Redimensionnement et conversion automatique en WebP ultra léger (Canvas HTML5)
+    async compressImageToWebP(file, maxWidth = 1080, quality = 0.8) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (event) => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const webpBase64 = canvas.toDataURL('image/webp', quality);
+                    resolve(webpBase64);
+                };
+                img.onerror = (err) => reject(err);
+            };
+            reader.onerror = (err) => reject(err);
+        });
+    },
+
+    async getFeedPosts() {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('feed_posts')
+                .select(`
+                    *,
+                    author:profiles(id, nom_complet, pseudo, avatar_url, role, promotion),
+                    likes:feed_likes(id, user_id),
+                    comments:feed_comments(id)
+                `)
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getFeedPosts:', e);
+            return [];
+        }
+    },
+
+    async createPost(content, imageWebP = null) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await CDCIAuth.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        const { data, error } = await supabaseClient
+            .from('feed_posts')
+            .insert([{
+                author_id: session.user.id,
+                content: content,
+                image_url: imageWebP
+            }])
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    async togglePostLike(postId) {
+        if (!supabaseClient) return;
+        const session = await CDCIAuth.getSession();
+        if (!session) return;
+        const userId = session.user.id;
+
+        // Vérifier si déjà liké
+        const { data: existing } = await supabaseClient
+            .from('feed_likes')
+            .select('id')
+            .eq('post_id', postId)
+            .eq('user_id', userId)
+            .single();
+
+        if (existing) {
+            await supabaseClient.from('feed_likes').delete().eq('id', existing.id);
+        } else {
+            await supabaseClient.from('feed_likes').insert([{ post_id: postId, user_id: userId }]);
+        }
+    },
+
+    async getPostComments(postId) {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('feed_comments')
+                .select(`
+                    *,
+                    author:profiles(id, nom_complet, pseudo, avatar_url)
+                `)
+                .eq('post_id', postId)
+                .order('created_at', { ascending: true });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getPostComments:', e);
+            return [];
+        }
+    },
+
+    async addPostComment(postId, content) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await CDCIAuth.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        const { data, error } = await supabaseClient
+            .from('feed_comments')
+            .insert([{
+                post_id: postId,
+                author_id: session.user.id,
+                content: content
+            }])
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    async reportPost(postId, reason) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await CDCIAuth.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        const { data, error } = await supabaseClient
+            .from('feed_reports')
+            .insert([{
+                post_id: postId,
+                reporter_id: session.user.id,
+                reason: reason
+            }]);
+
+        if (error) throw error;
+        return data;
+    }
+};
+
+// ============================================================================
+// MODULE ADMIN MODÉRATION & PARAMÈTRES (CDCIAdmin)
+// ============================================================================
+const CDCIAdmin = {
+    async getServiceTarifsSettings() {
+        if (!supabaseClient) return "";
+        try {
+            const { data, error } = await supabaseClient
+                .from('admin_settings')
+                .select('value')
+                .eq('key', 'welcome_services_tarifs')
+                .single();
+            if (error) return "";
+            return data ? data.value : "";
+        } catch (e) {
+            return "";
+        }
+    },
+
+    async updateServiceTarifsSettings(textValue) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const { data, error } = await supabaseClient
+            .from('admin_settings')
+            .upsert([{ key: 'welcome_services_tarifs', value: textValue, updated_at: new Date().toISOString() }]);
+        if (error) throw error;
+        return data;
+    },
+
+    async approveApplication(appId, userId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+
+        // 1. Mettre à jour le statut du compte dans profiles -> active
+        const { error: profErr } = await supabaseClient
+            .from('profiles')
+            .update({ statut_compte: 'active' })
+            .eq('id', userId);
+
+        if (profErr) throw profErr;
+
+        // 2. Mettre à jour la candidature -> APPROVED
+        const { error: appErr } = await supabaseClient
+            .from('membership_applications')
+            .update({ status: 'APPROVED' })
+            .eq('id', appId);
+
+        if (appErr) throw appErr;
+
+        // 3. Envoyer automatiquement le message de bienvenue avec la grille tarifaire & services
+        const tarifsText = await this.getServiceTarifsSettings();
+        if (tarifsText) {
+            const session = await CDCIAuth.getSession();
+            const adminSenderId = session ? session.user.id : userId;
+            await supabaseClient.from('messages').insert([{
+                sender_id: adminSenderId,
+                receiver_id: userId,
+                content: tarifsText
+            }]);
+        }
+    },
+
+    async rejectApplication(appId, userId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+
+        await supabaseClient.from('profiles').update({ statut_compte: 'rejected' }).eq('id', userId);
+        await supabaseClient.from('membership_applications').update({ status: 'REJECTED' }).eq('id', appId);
+    },
+
+    async getMessageReports() {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('message_reports')
+                .select(`
+                    *,
+                    reporter:profiles!reporter_id(id, nom_complet, pseudo, email),
+                    reported:profiles!reported_user_id(id, nom_complet, pseudo, email, blocked_recipient_ids, statut_compte)
+                `)
+                .eq('status', 'PENDING')
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getMessageReports:', e);
+            return [];
+        }
+    },
+
+    async restrictHarasserRecipient(reportId, harasserId, victimId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+
+        // Récupérer la liste existante des destinataires bloqués du harceleur
+        const { data: harasserProfile } = await supabaseClient
+            .from('profiles')
+            .select('blocked_recipient_ids')
+            .eq('id', harasserId)
+            .single();
+
+        let currentList = harasserProfile?.blocked_recipient_ids || [];
+        if (!Array.isArray(currentList)) currentList = [];
+
+        if (!currentList.includes(victimId)) {
+            currentList.push(victimId);
+        }
+
+        // Mettre à jour le profil du harceleur
+        const { error: profErr } = await supabaseClient
+            .from('profiles')
+            .update({ blocked_recipient_ids: currentList })
+            .eq('id', harasserId);
+
+        if (profErr) throw profErr;
+
+        // Clôturer le signalement
+        await supabaseClient
+            .from('message_reports')
+            .update({ status: 'RESOLVED_RESTRICTED' })
+            .eq('id', reportId);
+    },
+
+    async banUserAccount(reportId, harasserId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+
+        // Suspendre le compte dans profiles
+        const { error: profErr } = await supabaseClient
+            .from('profiles')
+            .update({ statut_compte: 'blocked' })
+            .eq('id', harasserId);
+
+        if (profErr) throw profErr;
+
+        if (reportId) {
+            await supabaseClient
+                .from('message_reports')
+                .update({ status: 'RESOLVED_BANNED' })
+                .eq('id', reportId);
+        }
+    },
+
+    async dismissMessageReport(reportId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        await supabaseClient.from('message_reports').update({ status: 'DISMISSED' }).eq('id', reportId);
+    },
+
+    async getFeedReports() {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('feed_reports')
+                .select(`
+                    *,
+                    reporter:profiles!reporter_id(id, nom_complet, pseudo),
+                    post:feed_posts(*)
+                `)
+                .eq('status', 'PENDING')
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getFeedReports:', e);
+            return [];
+        }
+    },
+
+    async deleteFeedPost(postId, reportId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        await supabaseClient.from('feed_posts').delete().eq('id', postId);
+        if (reportId) {
+            await supabaseClient.from('feed_reports').update({ status: 'RESOLVED_DELETED' }).eq('id', reportId);
+        }
+    },
+
+    async dismissFeedReport(reportId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        await supabaseClient.from('feed_reports').update({ status: 'DISMISSED' }).eq('id', reportId);
     }
 };
 

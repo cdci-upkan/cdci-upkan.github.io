@@ -35,15 +35,31 @@
             <h2 class="text-2xl font-bold text-white mb-6">Formulaire de Demande d'Adhésion & Création de Compte</h2>
 
             <form id="application-form" onsubmit="handleApplicationSubmit(event)" class="space-y-6">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">Nom Complet</label>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">Nom Complet (Identité Réelle)</label>
                         <input type="text" id="app-name" required placeholder="Ex. NKASHAMA KALALA Gérard" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-850 text-white text-sm focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">Adresse Email (Identifiant)</label>
-                        <input type="email" id="app-email" required placeholder="votre.email@upkan.ac.cd" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-850 text-white text-sm focus:outline-none focus:border-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">Adresse Email Gmail</label>
+                        <input type="email" id="app-email" required placeholder="votre.email@gmail.com" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-850 text-white text-sm focus:outline-none focus:border-indigo-500">
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">N° Téléphone / WhatsApp</label>
+                        <input type="tel" id="app-phone" required placeholder="Ex. +243 812 345 678" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-850 text-white text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Champ Pseudo & Note explicative -->
+                <div class="bg-indigo-950/40 p-5 rounded-2xl border border-indigo-500/30 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cyan-300 uppercase mb-1">Pseudo / Nom de Profil Public</label>
+                        <input type="text" id="app-pseudo" required placeholder="Ex. DevGenius24" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed flex items-start">
+                        <i class="fas fa-info-circle text-cyan-400 mr-2 mt-0.5"></i>
+                        <span><strong>Pourquoi un pseudo ?</strong> Le pseudo est votre identité publique dans les espaces de discussion, le fil d'actualités et la messagerie entre membres. Il préserve votre confidentialité. À défaut de pseudo spécifique, vos vraies identités seront utilisées par défaut.</span>
+                    </p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -157,6 +173,8 @@
             e.preventDefault();
             const nom_complet = document.getElementById('app-name').value;
             const email = document.getElementById('app-email').value;
+            const telephone = document.getElementById('app-phone').value;
+            const pseudo = document.getElementById('app-pseudo').value;
             const password = document.getElementById('app-password').value;
             const passwordConfirm = document.getElementById('app-password-confirm').value;
 
@@ -184,12 +202,13 @@
             }
 
             try {
-                // 1. Inscription Supabase Auth
+                // 1. Inscription Supabase Auth avec email verification (anti-robot)
                 const { data: authData, error: authError } = await supabaseClient.auth.signUp({
                     email,
                     password,
                     options: {
-                        data: { nom_complet }
+                        emailRedirectTo: window.location.origin + '/dashboard.html',
+                        data: { nom_complet, pseudo, telephone }
                     }
                 });
 
@@ -198,7 +217,7 @@
                 const userId = authData.user ? authData.user.id : null;
 
                 if (userId) {
-                    // 2. D'abord insérer dans profiles (car membership_applications référence profiles.id)
+                    // 2. Création du profil initial
                     const { error: profileError } = await supabaseClient
                         .from('profiles')
                         .insert([
@@ -206,35 +225,39 @@
                                 id: userId,
                                 matricule_upkan: matricule,
                                 nom_complet: nom_complet,
+                                pseudo: pseudo || nom_complet,
                                 email: email,
+                                telephone: telephone,
                                 promotion: promotion,
-                                statut_compte: 'pending',
+                                statut_compte: 'pending_verification',
                                 role: 'member'
                             }
                         ]);
 
-                    if (profileError) throw profileError;
+                    if (profileError && !profileError.message.includes('duplicate key')) throw profileError;
 
-                    // 3. Ensuite insérer dans membership_applications
+                    // 3. Insertion de la candidature d'adhésion
                     const { error: appError } = await supabaseClient
                         .from('membership_applications')
                         .insert([
                             {
                                 user_id: userId,
                                 nom_complet: nom_complet,
+                                pseudo: pseudo || nom_complet,
                                 email: email,
+                                telephone: telephone,
                                 matricule: matricule,
                                 promotion: promotion,
                                 preferred_cell_id: preferred_cell_id,
                                 motivation: motivation,
-                                status: 'PENDING'
+                                status: 'PENDING_EMAIL_VERIFICATION'
                             }
                         ]);
 
                     if (appError) throw appError;
                 }
 
-                alert("Candidature soumise et compte créé avec succès ! Votre espace membre sera activé dès validation par le Bureau Exécutif.");
+                alert(`✉️ VÉRIFICATION GMAIL REQUISE !\n\nUn e-mail de confirmation anti-robot a été envoyé à l'adresse : ${email}.\n\nVeuillez ouvrir vos e-mails Gmail et cliquer sur le lien de confirmation pour valider votre compte. Dès confirmation, votre dossier sera transmis à l'administrateur.`);
                 document.getElementById('application-form').reset();
                 window.location.href = 'index.html';
             } catch (err) {

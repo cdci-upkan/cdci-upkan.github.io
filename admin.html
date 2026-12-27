@@ -16,37 +16,61 @@
 
     <div id="navbar-placeholder"></div>
 
-    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 w-full">
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 w-full">
 
-        <!-- Header -->
-        <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 flex items-center justify-between">
+        <!-- Header Panel Admin -->
+        <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center space-x-4">
-                <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-2xl font-bold">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-2xl font-bold border border-indigo-500/30">
                     <i class="fas fa-shield-alt"></i>
                 </div>
                 <div>
                     <h1 class="text-2xl font-black text-white">Panel Administration CDCI-UPKAN</h1>
-                    <p class="text-xs text-slate-400">Gestion des candidatures, validation des mémoires et planification des séminaires</p>
+                    <p class="text-xs text-slate-400">Modération, gestion des candidatures, boîte de signalements & grille tarifaire</p>
                 </div>
             </div>
-            <a href="dashboard.html" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">
-                <i class="fas fa-arrow-left mr-2"></i>Retour Dashboard
+            <a href="dashboard.html" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 flex items-center space-x-2">
+                <i class="fas fa-arrow-left"></i>
+                <span>Espace Membre</span>
             </a>
         </div>
 
-        <!-- Pending Membership Applications -->
-        <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
-            <h2 class="text-xl font-bold text-white">Demandes d'Adhésion en Attente</h2>
+        <!-- Onglets Navigation Admin -->
+        <div class="flex flex-wrap items-center gap-3 border-b border-slate-800 pb-4">
+            <button id="tab-btn-apps" onclick="switchAdminTab('apps')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-lg">
+                <i class="fas fa-user-clock mr-2"></i>Demandes d'Adhésion En Attente
+            </button>
+            <button id="tab-btn-reports" onclick="switchAdminTab('reports')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+                <i class="fas fa-exclamation-triangle text-amber-400 mr-2"></i>Boîte de Signalements & Abus
+            </button>
+            <button id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+                <i class="fas fa-tags text-emerald-400 mr-2"></i>Menu Services & Tarifs Prestations
+            </button>
+        </div>
+
+        <!-- ============================================================================ -->
+        <!-- SECTION 1 : DEMANDES D'ADHÉSION EN ATTENTE -->
+        <!-- ============================================================================ -->
+        <div id="tab-content-apps" class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Demandes d'Adhésion en Attente de Validation</h2>
+                    <p class="text-xs text-slate-400">Toutes les candidatures ci-dessous ont vérifié leur e-mail Gmail anti-robot.</p>
+                </div>
+                <button onclick="loadApplications()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs hover:text-white">
+                    <i class="fas fa-sync-alt mr-1"></i>Actualiser
+                </button>
+            </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-slate-300">
                     <thead class="bg-slate-900 text-xs uppercase text-slate-400 border-b border-slate-800">
                         <tr>
-                            <th class="p-4">Candidat</th>
+                            <th class="p-4">Candidat & Pseudo</th>
                             <th class="p-4">Matricule / Promotion</th>
                             <th class="p-4">Cellule Visée</th>
                             <th class="p-4">Motivation</th>
-                            <th class="p-4 text-right">Actions</th>
+                            <th class="p-4 text-right">Actions Bureau Exécutif</th>
                         </tr>
                     </thead>
                     <tbody id="applications-tbody" class="divide-y divide-slate-800/60">
@@ -56,6 +80,71 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+
+        <!-- ============================================================================ -->
+        <!-- SECTION 2 : BOÎTE DE SIGNALEMENTS & MODÉRATION DES HARCÈLEMENTS -->
+        <!-- ============================================================================ -->
+        <div id="tab-content-reports" class="hidden space-y-6">
+
+            <!-- Signalements Messages Privés -->
+            <div class="glass-card p-8 rounded-3xl border border-red-500/30 space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center">
+                            <i class="fas fa-shield-alt text-red-400 mr-2"></i>Signalements de Messages & Respect des Mœurs
+                        </h2>
+                        <p class="text-xs text-slate-400">Inspectez les plaintes pour harcèlement ou violation de confidentialité.</p>
+                    </div>
+                    <button onclick="loadMessageReports()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs hover:text-white">
+                        <i class="fas fa-sync-alt mr-1"></i>Actualiser
+                    </button>
+                </div>
+
+                <div id="msg-reports-container" class="space-y-4">
+                    <div class="text-center py-6 text-slate-400 text-sm">Chargement des signalements...</div>
+                </div>
+            </div>
+
+            <!-- Signalements Fil d'Actualités -->
+            <div class="glass-card p-8 rounded-3xl border border-amber-500/30 space-y-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-flag text-amber-400 mr-2"></i>Signalements du Fil d'Actualités Publiques
+                    </h2>
+                    <p class="text-xs text-slate-400">Publications ou communiqués signalés par la communauté.</p>
+                </div>
+
+                <div id="feed-reports-container" class="space-y-4">
+                    <div class="text-center py-6 text-slate-400 text-sm">Chargement des signalements...</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ============================================================================ -->
+        <!-- SECTION 3 : ÉDITEUR DU MENU SERVICES & TARIFS PRESTATIONS -->
+        <!-- ============================================================================ -->
+        <div id="tab-content-settings" class="hidden glass-card p-8 rounded-3xl border border-emerald-500/30 space-y-6">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <i class="fas fa-tags text-emerald-400 mr-2"></i>Personnalisation du Message "Menu Services & Tarifs"
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">
+                    Ce texte est automatiquement envoyé dans la messagerie privée de chaque nouveau membre dès que son adhésion est validée par l'administration.
+                </p>
+            </div>
+
+            <form onsubmit="handleSaveTarifsSettings(event)" class="space-y-4">
+                <div>
+                    <label for="tarifs-text-editor" class="block text-xs font-bold text-slate-300 uppercase mb-2">Contenu du Message Automatique</label>
+                    <textarea id="tarifs-text-editor" rows="12" required class="w-full p-4 rounded-2xl bg-slate-950 border border-slate-800 text-emerald-400 font-mono text-xs leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+                <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg flex items-center space-x-2">
+                    <i class="fas fa-save"></i>
+                    <span>Enregistrer la Grille Tarifaire</span>
+                </button>
+            </form>
         </div>
 
     </main>
@@ -80,9 +169,24 @@
                     }
                 }
                 await loadApplications();
-            }, 500);
+                await loadMessageReports();
+                await loadFeedReports();
+                await loadTarifsSettings();
+            }, 400);
         });
 
+        // --- NAVEGATION ONGLET ADMIN ---
+        function switchAdminTab(tabName) {
+            ['apps', 'reports', 'settings'].forEach(t => {
+                document.getElementById(`tab-content-${t}`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).className = "px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700";
+            });
+
+            document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tabName}`).className = "px-5 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-lg";
+        }
+
+        // --- 1. GESTION DES CANDIDATURES D'ADHÉSION ---
         async function loadApplications() {
             const tbody = document.getElementById('applications-tbody');
             if (!supabaseClient) {
@@ -94,49 +198,201 @@
                 const { data: apps, error } = await supabaseClient
                     .from('membership_applications')
                     .select('*')
-                    .eq('status', 'PENDING')
+                    .or('status.eq.PENDING,status.eq.PENDING_EMAIL_VERIFICATION')
                     .order('created_at', { ascending: false });
 
                 if (error) throw error;
 
                 if (!apps || apps.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucune demande d\'adhésion en attente pour le moment.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucune demande d\'adhésion en attente.</td></tr>';
                     return;
                 }
 
-                tbody.innerHTML = apps.map(app => `
+                tbody.innerHTML = apps.map(app => {
+                    const isEmailVerified = app.status === 'PENDING';
+                    return `
                     <tr>
-                        <td class="p-4 font-semibold text-white">${app.nom_complet}<br><span class="text-xs text-slate-400">${app.email}</span></td>
-                        <td class="p-4">${app.matricule}</td>
-                        <td class="p-4"><span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs">${app.preferred_cell_id}</span></td>
-                        <td class="p-4 text-xs text-slate-400 max-w-xs truncate">${app.motivation}</td>
+                        <td class="p-4">
+                            <span class="font-bold text-white">${app.nom_complet}</span>
+                            <span class="text-xs text-cyan-400 font-mono">@${app.pseudo || 'aucun'}</span><br>
+                            <span class="text-xs text-slate-400">${app.email}</span>
+                            ${app.telephone ? `<span class="text-xs text-emerald-400 font-mono ml-2"><i class="fas fa-phone text-[10px] mr-1"></i>${app.telephone}</span>` : ''}
+                            ${isEmailVerified
+                                ? '<span class="inline-block ml-2 px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 text-[10px] font-bold"><i class="fas fa-check-circle mr-1"></i>Gmail Vérifié</span>'
+                                : '<span class="inline-block ml-2 px-2 py-0.5 rounded-full bg-amber-950 text-amber-400 text-[10px] font-bold"><i class="fas fa-clock mr-1"></i>En attente clic Gmail</span>'}
+                        </td>
+                        <td class="p-4 text-xs">${app.matricule}<br><span class="text-slate-400">${app.promotion}</span></td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs font-semibold">${app.preferred_cell_id}</span></td>
+                        <td class="p-4 text-xs text-slate-400 max-w-xs truncate" title="${app.motivation}">${app.motivation}</td>
                         <td class="p-4 text-right space-x-2">
-                            <button onclick="updateAppStatus(${app.id}, 'APPROVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 text-xs font-semibold hover:bg-emerald-600/30">Valider</button>
-                            <button onclick="updateAppStatus(${app.id}, 'REJECTED')" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/30 text-red-400 text-xs font-semibold hover:bg-red-600/30">Rejeter</button>
+                            <button onclick="handleApproveCandidate('${app.id}', '${app.user_id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow flex-inline items-center space-x-1">
+                                <i class="fas fa-check mr-1"></i>
+                                <span>Approuver & Envoyer Tarifs</span>
+                            </button>
+                            <button onclick="handleRejectCandidate('${app.id}', '${app.user_id}')" class="px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 text-xs font-semibold border border-red-500/30">
+                                Rejeter
+                            </button>
                         </td>
                     </tr>
-                `).join('');
+                `;}).join('');
             } catch (err) {
                 console.error("Erreur chargement candidatures :", err);
-                tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucune demande d\'adhésion en attente pour le moment.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Erreur de chargement.</td></tr>';
             }
         }
 
-        async function updateAppStatus(id, newStatus) {
-            if (!supabaseClient) return;
+        async function handleApproveCandidate(appId, userId) {
+            if (!confirm("Voulez-vous approuver ce membre ? Il recevra immédiatement la grille tarifaire des services dans sa messagerie.")) return;
             try {
-                const { error } = await supabaseClient
-                    .from('membership_applications')
-                    .update({ status: newStatus })
-                    .eq('id', id);
-
-                if (error) throw error;
-
-                alert(`Candidature ${newStatus === 'APPROVED' ? 'validée' : 'rejetée'} avec succès !`);
+                await CDCIAdmin.approveApplication(appId, userId);
+                alert("Membre approuvé avec succès ! Grille tarifaire transmise.");
                 loadApplications();
             } catch (err) {
-                console.error("Erreur mise à jour statut :", err);
-                alert("Erreur lors de la mise à jour : " + err.message);
+                alert("Erreur lors de la validation : " + err.message);
+            }
+        }
+
+        async function handleRejectCandidate(appId, userId) {
+            if (!confirm("Voulez-vous rejeter cette candidature ?")) return;
+            try {
+                await CDCIAdmin.rejectApplication(appId, userId);
+                alert("Candidature rejetée.");
+                loadApplications();
+            } catch (err) {
+                alert("Erreur lors du rejet : " + err.message);
+            }
+        }
+
+        // --- 2. MODÉRATION BOÎTE DE SIGNALEMENTS ---
+        async function loadMessageReports() {
+            const container = document.getElementById('msg-reports-container');
+            const reports = await CDCIAdmin.getMessageReports();
+
+            if (!reports || reports.length === 0) {
+                container.innerHTML = '<div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-slate-400 text-xs">Aucun signalement de message en attente. Tout est en ordre !</div>';
+                return;
+            }
+
+            container.innerHTML = reports.map(r => {
+                const reporter = r.reporter || {};
+                const reported = r.reported || {};
+                return `
+                <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-slate-800 pb-2">
+                        <div class="text-xs">
+                            <span class="text-slate-400">Plaignant (Victime) :</span> <strong class="text-white">${reporter.nom_complet || 'Inconnu'}</strong> <span class="text-cyan-400 font-mono">@${reporter.pseudo || ''}</span>
+                        </div>
+                        <div class="text-xs">
+                            <span class="text-slate-400">Accusé (Auteur) :</span> <strong class="text-amber-400">${reported.nom_complet || 'Inconnu'}</strong> <span class="text-cyan-400 font-mono">@${reported.pseudo || ''}</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-850 text-xs text-slate-300 font-mono">
+                        <span class="text-slate-500 block text-[10px] uppercase mb-1">Message incriminé :</span>
+                        "${r.message_content}"
+                    </div>
+
+                    <div class="text-xs text-red-300 font-semibold">
+                        <strong>Motif du signalement :</strong> ${r.reason}
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <!-- Action 1 : Restreindre l'accès à ce destinataire spécifiquement -->
+                        <button onclick="handleRestrictHarasser('${r.id}', '${r.reported_user_id}', '${r.reporter_id}')" class="px-3.5 py-2 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 hover:bg-amber-600/30 text-xs font-bold" title="Empêche cet auteur de contacter cette victime spécifique sans bannir son compte">
+                            <i class="fas fa-user-slash mr-1"></i>Restreindre l'accès à ce destinataire
+                        </button>
+
+                        <!-- Action 2 : Bannir / Supprimer le compte de l'harceleur -->
+                        <button onclick="handleBanUser('${r.id}', '${r.reported_user_id}')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow">
+                            <i class="fas fa-ban mr-1"></i>Bannir le compte de l'Auteur
+                        </button>
+
+                        <!-- Action 3 : Classer sans suite -->
+                        <button onclick="handleDismissMsgReport('${r.id}')" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white text-xs">
+                            Classer sans suite
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        async function handleRestrictHarasser(reportId, harasserId, victimId) {
+            if (!confirm("Confirmer la restriction ? Le harceleur ne pourra plus envoyer de message à cette victime.")) return;
+            try {
+                await CDCIAdmin.restrictHarasserRecipient(reportId, harasserId, victimId);
+                alert("Restriction appliquée ! L'harceleur a été retiré de la liste des correspondants autorisés pour ce plaignant.");
+                loadMessageReports();
+            } catch (err) {
+                alert("Erreur restriction : " + err.message);
+            }
+        }
+
+        async function handleBanUser(reportId, harasserId) {
+            if (!confirm("ATTENTION : Voulez-vous suspendre définitivement ce compte de la plateforme CDCI-UPKAN ?")) return;
+            try {
+                await CDCIAdmin.banUserAccount(reportId, harasserId);
+                alert("Compte suspendu et banni définitivement.");
+                loadMessageReports();
+            } catch (err) {
+                alert("Erreur bannissement : " + err.message);
+            }
+        }
+
+        async function handleDismissMsgReport(reportId) {
+            await CDCIAdmin.dismissMessageReport(reportId);
+            loadMessageReports();
+        }
+
+        async function loadFeedReports() {
+            const container = document.getElementById('feed-reports-container');
+            const reports = await CDCIAdmin.getFeedReports();
+
+            if (!reports || reports.length === 0) {
+                container.innerHTML = '<div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-slate-400 text-xs">Aucun signalement de publication sur le fil d\'actualités.</div>';
+                return;
+            }
+
+            container.innerHTML = reports.map(r => `
+                <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-400">Signalé par : <strong class="text-white">@${r.reporter?.pseudo || 'membre'}</strong></span>
+                        <span class="text-red-400 font-bold">Motif : ${r.reason}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-950 text-xs text-slate-300">
+                        "${r.post?.content || 'Publication supprimée'}"
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-1">
+                        <button onclick="handleDeleteFeedPost('${r.post_id}', '${r.id}')" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold">Supprimer la publication</button>
+                        <button onclick="handleDismissFeedReport('${r.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-xs">Ignorer</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function handleDeleteFeedPost(postId, reportId) {
+            await CDCIAdmin.deleteFeedPost(postId, reportId);
+            loadFeedReports();
+        }
+        async function handleDismissFeedReport(reportId) {
+            await CDCIAdmin.dismissFeedReport(reportId);
+            loadFeedReports();
+        }
+
+        // --- 3. ÉDITEUR SERVICES & TARIFS PRESTATIONS ---
+        async function loadTarifsSettings() {
+            const text = await CDCIAdmin.getServiceTarifsSettings();
+            document.getElementById('tarifs-text-editor').value = text;
+        }
+
+        async function handleSaveTarifsSettings(e) {
+            e.preventDefault();
+            const text = document.getElementById('tarifs-text-editor').value;
+            try {
+                await CDCIAdmin.updateServiceTarifsSettings(text);
+                alert("Grille tarifaire et menu des prestations enregistrés avec succès !");
+            } catch (err) {
+                alert("Erreur enregistrement : " + err.message);
             }
         }
     </script>

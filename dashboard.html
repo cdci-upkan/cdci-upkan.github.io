@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tableau de Bord Membre | CDCI-UPKAN</title>
+    <title>Espace Membre & Forum | CDCI-UPKAN</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
@@ -16,110 +16,703 @@
 
     <div id="navbar-placeholder"></div>
 
-    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 w-full">
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 w-full">
 
-        <!-- Welcome Header -->
-        <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div class="flex items-center space-x-4">
-                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white text-2xl font-bold">
-                    <i class="fas fa-user-graduate"></i>
+        <!-- Header Profil Membre -->
+        <div class="glass-card p-6 sm:p-8 rounded-3xl border border-indigo-500/30 flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div class="flex items-center space-x-5">
+                <!-- Avatar avec bouton rapide de modification -->
+                <div class="relative group cursor-pointer" onclick="openProfileModal()">
+                    <div id="user-avatar-container" class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white text-3xl font-black shadow-xl overflow-hidden border-2 border-cyan-400/40">
+                        <span id="user-avatar-initials">U</span>
+                    </div>
+                    <div class="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <i class="fas fa-camera text-white text-lg"></i>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-2xl font-black text-white" id="user-fullname">Espace Membre CDCI</h1>
-                    <p class="text-xs text-indigo-300 font-semibold" id="user-role-cell">Cellule Génie Logiciel • Membre Effectif</p>
+                <div class="space-y-1">
+                    <div class="flex items-center space-x-3">
+                        <h1 class="text-2xl font-black text-white" id="user-fullname">Chargement...</h1>
+                        <span id="user-pseudo-badge" class="px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-500/30 text-xs font-mono">@pseudo</span>
+                    </div>
+                    <p class="text-xs text-indigo-300 font-semibold" id="user-role-cell">Membre Effectif • CDCI-UPKAN</p>
+                    <p class="text-[11px] text-slate-400" id="user-email-display">email@upkan.ac.cd</p>
                 </div>
             </div>
-            <div class="flex space-x-3">
-                <a href="admin.html" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-xs border border-cyan-500/30 flex items-center space-x-2">
+
+            <!-- Actions Rapides Espace Membre -->
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Bouton Messagerie Instantanée -->
+                <button onclick="openMessagingModal()" class="relative px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center space-x-2 transition-transform transform hover:-translate-y-0.5">
+                    <i class="fas fa-comments text-sm"></i>
+                    <span>Messagerie Membres</span>
+                    <span id="unread-msg-badge" class="hidden absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-black border-2 border-darkBg animate-pulse">0</span>
+                </button>
+
+                <!-- Bouton Éditer mon profil -->
+                <button onclick="openProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 flex items-center space-x-2">
+                    <i class="fas fa-user-edit text-cyan-400"></i>
+                    <span>Éditer Profil</span>
+                </button>
+
+                <!-- Bouton Administration (Si Admin) -->
+                <a id="admin-panel-btn" href="admin.html" class="hidden px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-xs border border-cyan-500/30 flex items-center space-x-2">
                     <i class="fas fa-shield-alt"></i>
-                    <span>Panel Administration</span>
+                    <span>Panel Admin</span>
                 </a>
-                <button onclick="CDCIAuth.signOut()" class="px-4 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 font-semibold text-xs border border-red-500/30 flex items-center space-x-2">
+
+                <!-- Déconnexion -->
+                <button onclick="CDCIAuth.signOut()" class="px-3.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 font-semibold text-xs border border-red-500/30">
                     <i class="fas fa-sign-out-alt"></i>
-                    <span>Déconnexion</span>
                 </button>
             </div>
         </div>
 
-        <!-- Dashboard Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Layout 2 Colonnes : Fil d'Actualités (Gauche) & Statistiques / Clinique (Droite) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-            <!-- Quick Stats -->
-            <div class="glass-card p-6 rounded-2xl border border-slate-800 flex items-center space-x-4">
-                <div class="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl font-bold">
-                    <i class="fas fa-calendar-check"></i>
+            <!-- Colonne Principale (2/3) : Fil d'Actualités Publiques -->
+            <div class="lg:col-span-2 space-y-6">
+
+                <!-- Widget de Publication Publique -->
+                <div class="glass-card p-6 rounded-3xl border border-indigo-500/30 space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center">
+                        <i class="fas fa-bullhorn text-cyan-400 mr-2"></i>Fil d'Actualités & Communiqués CDCI
+                    </h3>
+                    <form onsubmit="handleCreatePost(event)" class="space-y-4">
+                        <label for="post-content" class="sr-only">Rédiger une publication</label>
+                        <textarea id="post-content" rows="3" required placeholder="Partagez une idée de projet, un sujet de recherche, une question ou une annonce..." class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500 resize-none"></textarea>
+
+                        <!-- Prévisualisation Image sélectionnée -->
+                        <div id="post-image-preview-container" class="hidden relative inline-block">
+                            <img id="post-image-preview" src="" alt="Prévisualisation de l'image" class="h-32 rounded-xl object-cover border border-cyan-500/40">
+                            <button type="button" onclick="removePostImage()" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 text-xs shadow">
+                                <i class="fas fa-times"></i>
+                            </button>
+                            <span class="block text-[10px] text-cyan-400 mt-1"><i class="fas fa-bolt mr-1"></i>Converti en WebP ultra léger</span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+                            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-800 flex items-center space-x-2 transition-colors">
+                                <i class="fas fa-image text-emerald-400"></i>
+                                <span>Ajouter une Image</span>
+                                <input type="file" id="post-image-input" accept="image/*" onchange="handlePostImageSelect(event)" class="hidden">
+                            </label>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 hover:opacity-95">
+                                Publier
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                <div>
-                    <div class="text-2xl font-bold text-white">4 / 5</div>
-                    <div class="text-xs text-slate-400">Exposés suivis ce semestre</div>
+
+                <!-- Liste des Publications -->
+                <div id="feed-posts-container" class="space-y-6">
+                    <div class="text-center py-10 text-slate-400 text-sm">Chargement des actualités du Campus...</div>
                 </div>
+
             </div>
 
-            <div class="glass-card p-6 rounded-2xl border border-slate-800 flex items-center space-x-4">
-                <div class="w-12 h-12 rounded-xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center text-xl font-bold">
-                    <i class="fas fa-tasks"></i>
-                </div>
-                <div>
-                    <div class="text-2xl font-bold text-white">En Cours</div>
-                    <div class="text-xs text-slate-400">Statut Suivi Mémoire / TFC</div>
-                </div>
-            </div>
+            <!-- Colonne Latérale (1/3) : Stats & Clinique LMD -->
+            <div class="space-y-6">
 
-            <div class="glass-card p-6 rounded-2xl border border-slate-800 flex items-center space-x-4">
-                <div class="w-12 h-12 rounded-xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center text-xl font-bold">
-                    <i class="fas fa-code-branch"></i>
-                </div>
-                <div>
-                    <div class="text-2xl font-bold text-white">1 Projet</div>
-                    <div class="text-xs text-slate-400">Assigné (UPKAN-DELIB)</div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Section: Suivi de Mémoire & Relecture -->
-        <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-bold text-white">État d'Avancement de votre Mémoire / TFC</h2>
-                <a href="accompagnement.html" class="text-xs text-cyan-400 font-semibold hover:underline"><i class="fas fa-plus mr-1"></i>Nouvelle soumission</a>
-            </div>
-
-            <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4">
-                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                    <div>
-                        <span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs font-semibold">Master • Ingénierie Logicielle</span>
-                        <h3 class="text-lg font-bold text-white mt-1">Conception et Implémentation d'une Plateforme Cloud pour l'UPKAN</h3>
+                <!-- Quick Stats -->
+                <div class="glass-card p-6 rounded-3xl border border-slate-800 space-y-4">
+                    <h3 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2">Activité Scientifique</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-chalkboard-teacher text-indigo-400 text-lg"></i>
+                                <span class="text-xs text-slate-300 font-semibold">Exposés Suivis</span>
+                            </div>
+                            <span class="text-sm font-bold text-white">4 / 5</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-code-branch text-cyan-400 text-lg"></i>
+                                <span class="text-xs text-slate-300 font-semibold">Projet Actif</span>
+                            </div>
+                            <span class="text-xs font-bold text-cyan-300">UPKAN-DELIB</span>
+                        </div>
                     </div>
-                    <span class="px-3 py-1 rounded-full bg-amber-950 text-amber-400 text-xs font-semibold">En Cours de Relecture</span>
                 </div>
-                <div class="text-xs text-slate-400 space-y-1">
-                    <p><strong class="text-slate-300">Encadreur assigné :</strong> Prof. Dr. Parrain Scientifique</p>
-                    <p><strong class="text-slate-300">Dernier commentaire :</strong> « Problématique bien cadrée. Préciser l'architecture de la base de données relationnelle au chapitre 3. »</p>
+
+                <!-- Encadrement Clinique LMD -->
+                <div class="glass-card p-6 rounded-3xl border border-indigo-500/20 space-y-4">
+                    <h3 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2">Clinique de Rédaction</h3>
+                    <div class="space-y-2 text-xs text-slate-400">
+                        <span class="px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 font-semibold text-[10px]">Master Ingénierie Logicielle</span>
+                        <h4 class="text-white font-bold text-sm">Conception d'une plateforme Cloud pour l'UPKAN</h4>
+                        <p class="text-slate-400 text-[11px]">Dernière relecture : « Problématique validée. Poursuivre le chapitre 3. »</p>
+                    </div>
+                    <a href="accompagnement.html" class="block text-center py-2 rounded-xl bg-slate-800 text-cyan-300 text-xs font-semibold hover:bg-slate-750">
+                        Soumettre un nouveau chapitre
+                    </a>
                 </div>
+
             </div>
+
         </div>
 
     </main>
 
+    <!-- ============================================================================ -->
+    <!-- MODAL 1 : ÉDITION DU PROFIL (PHOTO, PSEUDO, MOT DE PASSE) -->
+    <!-- ============================================================================ -->
+    <div id="profile-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4 overflow-y-auto">
+        <div class="glass-card w-full max-w-lg p-6 sm:p-8 rounded-3xl border border-indigo-500/30 relative space-y-6">
+            <button onclick="closeProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <div class="flex items-center space-x-4 border-b border-slate-800 pb-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-id-card"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white">Éditer Mon Profil Membre</h3>
+                    <p class="text-xs text-slate-400">Modifiez votre photo, pseudo et identifiants de sécurité</p>
+                </div>
+            </div>
+
+            <!-- Formulaire Photo & Pseudo -->
+            <form onsubmit="handleUpdateProfile(event)" class="space-y-5">
+                <!-- Photo de Profil -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-300 uppercase">Photo de Profil (Ajustable)</label>
+                    <div class="flex items-center space-x-4">
+                        <div id="edit-avatar-preview-container" class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-700">
+                            <span id="edit-avatar-initials" class="text-xl font-bold text-slate-400">U</span>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer inline-block">
+                                <i class="fas fa-upload mr-1"></i>Choisir une image
+                                <input type="file" id="edit-avatar-input" accept="image/*" onchange="handleAvatarFileSelect(event)" class="hidden">
+                            </label>
+                            <p class="text-[10px] text-slate-400">L'image sera automatiquement recadrée et compressée en format carré WebP léger.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pseudo & Téléphone -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Pseudo Public</label>
+                        <input type="text" id="edit-pseudo" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">N° Téléphone / WhatsApp</label>
+                        <input type="tel" id="edit-phone" placeholder="Ex. +243..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-lg">
+                    Enregistrer le Profil
+                </button>
+            </form>
+
+            <!-- Formulaire Sécurité Mot de Passe -->
+            <form onsubmit="handleUpdatePassword(event)" class="space-y-4 pt-4 border-t border-slate-800">
+                <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center">
+                    <i class="fas fa-lock mr-2"></i>Modification Sécurisée du Mot de Passe
+                </h4>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Ancien Mot de Passe</label>
+                    <input type="password" id="edit-old-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nouveau Mot de Passe</label>
+                    <input type="password" id="edit-new-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-amber-500/30">
+                    Changer le Mot de Passe
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================================ -->
+    <!-- MODAL 2 : MESSAGERIE INSTANTANÉE ENTRE MEMBRES -->
+    <!-- ============================================================================ -->
+    <div id="messaging-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-2 sm:p-4">
+        <div class="glass-card w-full max-w-5xl h-[85vh] rounded-3xl border border-indigo-500/30 flex flex-col md:flex-row overflow-hidden relative">
+            <button onclick="closeMessagingModal()" class="absolute top-4 right-4 z-20 text-slate-400 hover:text-white bg-slate-900/80 p-2 rounded-xl">
+                <i class="fas fa-times text-lg"></i>
+            </button>
+
+            <!-- Sidebar Correspondants (1/3) -->
+            <div class="w-full md:w-80 bg-slate-900/90 border-r border-slate-800 flex flex-col h-full">
+                <div class="p-4 border-b border-slate-800">
+                    <h3 class="text-sm font-black text-white uppercase tracking-wider flex items-center">
+                        <i class="fas fa-users text-cyan-400 mr-2"></i>Membres CDCI
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-1">Sélectionnez un correspondant pour échanger</p>
+                </div>
+                <div id="contacts-list-container" class="flex-grow overflow-y-auto divide-y divide-slate-800/60">
+                    <div class="p-4 text-center text-slate-400 text-xs">Chargement des membres...</div>
+                </div>
+            </div>
+
+            <!-- Zone de Discussion (2/3) -->
+            <div class="flex-grow flex flex-col h-full bg-slate-950/60">
+                <!-- En-tête du correspondant actif -->
+                <div id="chat-active-header" class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/40">
+                    <div class="text-xs text-slate-400">Sélectionnez un membre dans la liste de gauche pour commencer la discussion.</div>
+                </div>
+
+                <!-- Fil des Messages -->
+                <div id="chat-messages-container" class="flex-grow p-4 overflow-y-auto space-y-3">
+                    <div class="h-full flex flex-col items-center justify-center text-slate-500 text-xs">
+                        <i class="fas fa-comments text-4xl mb-3 opacity-40"></i>
+                        <span>Aucune conversation sélectionnée</span>
+                    </div>
+                </div>
+
+                <!-- Zone d'envoi de Message -->
+                <form id="chat-send-form" onsubmit="handleSendMessage(event)" class="p-3 border-t border-slate-800 bg-slate-900/60 flex items-center space-x-2 hidden">
+                    <input type="text" id="chat-message-input" required placeholder="Tapez votre message..." class="flex-grow px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    <button type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-bold text-sm shadow">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================ -->
+    <!-- MODAL 3 : SIGNALEMENT DE MESSAGE (SÉCURITÉ & RESPECT) -->
+    <!-- ============================================================================ -->
+    <div id="report-msg-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4">
+        <div class="glass-card w-full max-w-md p-6 rounded-3xl border border-red-500/30 space-y-4">
+            <h3 class="text-lg font-bold text-white flex items-center">
+                <i class="fas fa-shield-alt text-red-400 mr-2"></i>Signaler un Message à l'Admin
+            </h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Le CDCI-UPKAN garantit un espace d'échange respectueux et éthique. Tout comportement contraire aux mœurs ou harcèlement fera l'objet d'une modération immédiate.
+            </p>
+            <form onsubmit="handleSendReportMsg(event)" class="space-y-4">
+                <input type="hidden" id="report-msg-id">
+                <input type="hidden" id="report-reported-user-id">
+                <div class="bg-slate-900 p-3 rounded-xl text-xs text-slate-300 font-mono italic" id="report-msg-preview">
+                    "Contenu du message..."
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Motif du Signalement</label>
+                    <textarea id="report-msg-reason" rows="3" required placeholder="Expliquez brièvement l'infraction (ex: Propos injurieux, harcèlement, non-respect de la confidentialité...)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-red-500"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" onclick="closeReportMsgModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Annuler</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs shadow">Soumettre l'Alerte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="footer-placeholder"></div>
     <script src="js/supabase-config.js"></script>
     <script>
+        let currentProfile = null;
+        let selectedAvatarBase64 = null;
+        let selectedPostImageBase64 = null;
+        let activeChatUserId = null;
+        let realtimeSubscription = null;
+
         document.addEventListener('DOMContentLoaded', async () => {
             setTimeout(async () => {
-                if (supabaseClient) {
-                    const session = await CDCIAuth.getSession();
-                    if (!session) {
-                        alert("Veuillez vous connecter pour accéder à votre tableau de bord.");
-                        window.location.href = 'index.html';
-                        return;
-                    }
-                    const profile = await CDCIAuth.getUserProfile(session.user.id);
-                    if (profile && profile.nom_complet) {
-                        document.getElementById('user-fullname').textContent = profile.nom_complet;
-                    }
+                if (!supabaseClient) return;
+                const session = await CDCIAuth.getSession();
+                if (!session) {
+                    alert("Veuillez vous connecter pour accéder à votre espace membre.");
+                    window.location.href = 'index.html';
+                    return;
                 }
-            }, 500);
+
+                currentProfile = await CDCIAuth.getUserProfile(session.user.id);
+
+                if (!currentProfile || currentProfile.statut_compte !== 'active') {
+                    alert("Votre compte est actuellement en attente de validation ou suspendu.");
+                    await CDCIAuth.signOut();
+                    return;
+                }
+
+                // Charger UI Profil
+                renderUserProfileUI();
+
+                // Bouton Panel Admin si privilèges
+                if (currentProfile.role === 'admin' || currentProfile.role === 'cell_lead') {
+                    document.getElementById('admin-panel-btn')?.classList.remove('hidden');
+                }
+
+                // Initialiser le Fil d'Actualités & la Messagerie Realtime
+                loadFeedPosts();
+                initRealtimeMessages();
+            }, 400);
         });
+
+        function renderUserProfileUI() {
+            if (!currentProfile) return;
+            const name = currentProfile.nom_complet || "Membre CDCI";
+            const pseudo = currentProfile.pseudo || name.split(' ')[0];
+            const email = currentProfile.email || "";
+            const phone = currentProfile.telephone || "";
+
+            document.getElementById('user-fullname').textContent = name;
+            document.getElementById('user-pseudo-badge').textContent = "@" + pseudo;
+            document.getElementById('user-email-display').textContent = email + (phone ? ` • ${phone}` : "");
+            document.getElementById('edit-pseudo').value = pseudo;
+            if (document.getElementById('edit-phone')) {
+                document.getElementById('edit-phone').value = phone;
+            }
+
+            const initials = name.charAt(0).toUpperCase();
+
+            // Rendu Avatar
+            const container = document.getElementById('user-avatar-container');
+            const editContainer = document.getElementById('edit-avatar-preview-container');
+
+            if (currentProfile.avatar_url) {
+                container.innerHTML = `<img src="${currentProfile.avatar_url}" alt="Avatar ${name}" class="w-full h-full object-cover">`;
+                editContainer.innerHTML = `<img src="${currentProfile.avatar_url}" alt="Aperçu Avatar" class="w-full h-full object-cover">`;
+            } else {
+                container.innerHTML = `<span id="user-avatar-initials">${initials}</span>`;
+                editContainer.innerHTML = `<span id="edit-avatar-initials" class="text-xl font-bold text-slate-400">${initials}</span>`;
+            }
+        }
+
+        // --- GESTION DU PROFIL (PHOTO, PSEUDO, MOT DE PASSE) ---
+        function openProfileModal() {
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+        function closeProfileModal() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        }
+
+        async function handleAvatarFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                // Redimensionnement et compression automatique carré WebP léger
+                selectedAvatarBase64 = await CDCINewsfeed.compressImageToWebP(file, 300, 0.85);
+                document.getElementById('edit-avatar-preview-container').innerHTML = `<img src="${selectedAvatarBase64}" alt="Nouvel Avatar" class="w-full h-full object-cover">`;
+            } catch (err) {
+                alert("Erreur lors de la lecture de la photo : " + err.message);
+            }
+        }
+
+        async function handleUpdateProfile(e) {
+            e.preventDefault();
+            const newPseudo = document.getElementById('edit-pseudo').value;
+            const newPhone = document.getElementById('edit-phone') ? document.getElementById('edit-phone').value : '';
+            try {
+                const updated = await CDCIAuth.updateProfileInfo({
+                    pseudo: newPseudo,
+                    telephone: newPhone,
+                    avatar_url: selectedAvatarBase64 || currentProfile.avatar_url
+                });
+                currentProfile = updated;
+                renderUserProfileUI();
+                alert("Profil mis à jour avec succès !");
+                closeProfileModal();
+            } catch (err) {
+                alert("Erreur lors de la mise à jour : " + err.message);
+            }
+        }
+
+        async function handleUpdatePassword(e) {
+            e.preventDefault();
+            const oldPass = document.getElementById('edit-old-password').value;
+            const newPass = document.getElementById('edit-new-password').value;
+            try {
+                await CDCIAuth.updateUserPassword(oldPass, newPass);
+                alert("Mot de passe modifié avec succès !");
+                document.getElementById('edit-old-password').value = '';
+                document.getElementById('edit-new-password').value = '';
+                closeProfileModal();
+            } catch (err) {
+                alert("Erreur modification mot de passe : " + err.message);
+            }
+        }
+
+        // --- GESTION DU FIL D'ACTUALITÉS PUBLIQUES ---
+        async function handlePostImageSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                selectedPostImageBase64 = await CDCINewsfeed.compressImageToWebP(file, 1080, 0.8);
+                document.getElementById('post-image-preview').src = selectedPostImageBase64;
+                document.getElementById('post-image-preview-container').classList.remove('hidden');
+            } catch (err) {
+                alert("Erreur traitement image : " + err.message);
+            }
+        }
+
+        function removePostImage() {
+            selectedPostImageBase64 = null;
+            document.getElementById('post-image-input').value = '';
+            document.getElementById('post-image-preview-container').classList.add('hidden');
+        }
+
+        async function handleCreatePost(e) {
+            e.preventDefault();
+            const content = document.getElementById('post-content').value;
+            try {
+                await CDCINewsfeed.createPost(content, selectedPostImageBase64);
+                document.getElementById('post-content').value = '';
+                removePostImage();
+                loadFeedPosts();
+            } catch (err) {
+                alert("Erreur publication : " + err.message);
+            }
+        }
+
+        async function loadFeedPosts() {
+            const container = document.getElementById('feed-posts-container');
+            const posts = await CDCINewsfeed.getFeedPosts();
+
+            if (!posts || posts.length === 0) {
+                container.innerHTML = '<div class="glass-card p-8 rounded-3xl border border-slate-800 text-center text-slate-400 text-sm">Aucune publication pour le moment. Soyez le premier à publier !</div>';
+                return;
+            }
+
+            container.innerHTML = posts.map(post => {
+                const author = post.author || {};
+                const authorName = author.nom_complet || "Membre CDCI";
+                const authorPseudo = author.pseudo || "membre";
+                const authorAvatar = author.avatar_url;
+                const likesCount = post.likes ? post.likes.length : 0;
+                const isLiked = post.likes ? post.likes.some(l => l.user_id === currentProfile.id) : false;
+                const commentsCount = post.comments ? post.comments.length : 0;
+                const dateStr = new Date(post.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+                return `
+                <div class="glass-card p-6 rounded-3xl border border-slate-800 space-y-4">
+                    <!-- Author header -->
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 flex items-center justify-center text-white font-bold overflow-hidden">
+                                ${authorAvatar ? `<img src="${authorAvatar}" class="w-full h-full object-cover">` : authorName.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-white leading-none">${authorName} <span class="text-xs font-normal text-cyan-400 font-mono">@${authorPseudo}</span></h4>
+                                <span class="text-[10px] text-slate-400">${dateStr}</span>
+                            </div>
+                        </div>
+                        <button onclick="openReportPostModal('${post.id}')" class="text-slate-500 hover:text-red-400 text-xs" title="Signaler la publication">
+                            <i class="fas fa-flag"></i>
+                        </button>
+                    </div>
+
+                    <!-- Content -->
+                    <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${post.content}</p>
+
+                    <!-- Image (WebP) -->
+                    ${post.image_url ? `<img src="${post.image_url}" class="rounded-2xl w-full max-h-96 object-cover border border-slate-800">` : ''}
+
+                    <!-- Actions Bar (Like & Comments) -->
+                    <div class="flex items-center space-x-6 pt-3 border-t border-slate-800/80 text-xs text-slate-400">
+                        <button onclick="toggleLikePost('${post.id}')" class="flex items-center space-x-2 ${isLiked ? 'text-rose-400 font-bold' : 'hover:text-white'}">
+                            <i class="${isLiked ? 'fas' : 'far'} fa-heart text-sm"></i>
+                            <span>${likesCount} J'aime</span>
+                        </button>
+                        <button onclick="toggleCommentsDrawer('${post.id}')" class="flex items-center space-x-2 hover:text-white">
+                            <i class="far fa-comment text-sm"></i>
+                            <span>${commentsCount} Commentaires</span>
+                        </button>
+                    </div>
+
+                    <!-- Drawer Commentaires -->
+                    <div id="comments-drawer-${post.id}" class="hidden space-y-3 pt-3 border-t border-slate-850">
+                        <div id="comments-list-${post.id}" class="space-y-2 text-xs">Chargement...</div>
+                        <div class="flex space-x-2">
+                            <input type="text" id="comment-input-${post.id}" placeholder="Écrire un commentaire..." class="flex-grow px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none">
+                            <button onclick="handleAddComment('${post.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Envoyer</button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        async function toggleLikePost(postId) {
+            await CDCINewsfeed.togglePostLike(postId);
+            loadFeedPosts();
+        }
+
+        async function toggleCommentsDrawer(postId) {
+            const drawer = document.getElementById(`comments-drawer-${postId}`);
+            drawer.classList.toggle('hidden');
+            if (!drawer.classList.contains('hidden')) {
+                loadComments(postId);
+            }
+        }
+
+        async function loadComments(postId) {
+            const list = document.getElementById(`comments-list-${postId}`);
+            const comments = await CDCINewsfeed.getPostComments(postId);
+            if (!comments || comments.length === 0) {
+                list.innerHTML = '<p class="text-slate-500 italic">Aucun commentaire pour l\'instant.</p>';
+                return;
+            }
+            list.innerHTML = comments.map(c => `
+                <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex space-x-2">
+                    <span class="font-bold text-cyan-300">@${c.author?.pseudo || 'membre'}:</span>
+                    <span class="text-slate-200">${c.content}</span>
+                </div>
+            `).join('');
+        }
+
+        async function handleAddComment(postId) {
+            const input = document.getElementById(`comment-input-${postId}`);
+            const val = input.value;
+            if (!val) return;
+            await CDCINewsfeed.addPostComment(postId, val);
+            input.value = '';
+            loadComments(postId);
+        }
+
+        // --- GESTION DE LA MESSAGERIE INSTANTANÉE ---
+        function openMessagingModal() {
+            document.getElementById('messaging-modal').classList.remove('hidden');
+            loadContactsList();
+        }
+        function closeMessagingModal() {
+            document.getElementById('messaging-modal').classList.add('hidden');
+        }
+
+        async function loadContactsList() {
+            const container = document.getElementById('contacts-list-container');
+            const members = await CDCIMessaging.getAllMembers();
+            const filtered = members.filter(m => m.id !== currentProfile.id);
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="p-4 text-center text-slate-400 text-xs">Aucun autre membre inscrit.</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(m => `
+                <div onclick="selectChatContact('${m.id}', '${m.nom_complet.replace(/'/g, "\\'")}', '${m.pseudo}')" class="p-4 hover:bg-slate-800/60 cursor-pointer flex items-center space-x-3 transition-colors ${activeChatUserId === m.id ? 'bg-slate-800/80 border-l-4 border-cyan-400' : ''}">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600/30 text-indigo-300 font-bold flex items-center justify-center overflow-hidden">
+                        ${m.avatar_url ? `<img src="${m.avatar_url}" class="w-full h-full object-cover">` : m.nom_complet.charAt(0).toUpperCase()}
+                    </div>
+                    <div class="overflow-hidden">
+                        <h4 class="text-xs font-bold text-white truncate">${m.nom_complet}</h4>
+                        <span class="text-[10px] text-cyan-400 font-mono">@${m.pseudo}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function selectChatContact(userId, name, pseudo) {
+            activeChatUserId = userId;
+            loadContactsList();
+
+            document.getElementById('chat-active-header').innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center">
+                        ${name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-white">${name}</h4>
+                        <span class="text-[10px] text-cyan-400 font-mono">@${pseudo}</span>
+                    </div>
+                </div>
+            `;
+            document.getElementById('chat-send-form').classList.remove('hidden');
+            loadConversationMessages();
+        }
+
+        async function loadConversationMessages() {
+            if (!activeChatUserId) return;
+            const container = document.getElementById('chat-messages-container');
+            const msgs = await CDCIMessaging.getConversation(activeChatUserId);
+
+            if (!msgs || msgs.length === 0) {
+                container.innerHTML = '<div class="text-center text-slate-500 text-xs py-10">Début de la conversation. Envoyez un message !</div>';
+                return;
+            }
+
+            container.innerHTML = msgs.map(m => {
+                const isMe = m.sender_id === currentProfile.id;
+                const timeStr = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                return `
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} space-y-1">
+                    <div class="max-w-md p-3 rounded-2xl text-xs ${isMe ? 'bg-gradient-to-r from-indigo-600 to-cyan-600 text-white rounded-br-none' : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-bl-none'} relative group">
+                        <p class="whitespace-pre-line">${m.content}</p>
+                        ${!isMe ? `
+                            <button onclick="openReportMsgModal('${m.id}', '${m.sender_id}', '${m.content.replace(/'/g, "\\'")}')" class="absolute -top-2 -right-2 bg-slate-800 hover:bg-red-600 text-slate-400 hover:text-white p-1 rounded-full text-[10px] opacity-0 group-hover:opacity-100 transition-opacity" title="Signaler ce message">
+                                <i class="fas fa-flag"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <span class="text-[9px] text-slate-500 font-mono">${timeStr}</span>
+                </div>
+                `;
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-message-input');
+            const text = input.value;
+            if (!text || !activeChatUserId) return;
+            try {
+                await CDCIMessaging.sendMessage(activeChatUserId, text);
+                input.value = '';
+                loadConversationMessages();
+            } catch (err) {
+                alert("Erreur d'envoi : " + err.message);
+            }
+        }
+
+        function initRealtimeMessages() {
+            if (!currentProfile) return;
+            realtimeSubscription = CDCIMessaging.subscribeToMessages(currentProfile.id, (newMsg) => {
+                // Si la fenêtre de chat avec ce membre est ouverte
+                if (activeChatUserId && (newMsg.sender_id === activeChatUserId)) {
+                    loadConversationMessages();
+                } else {
+                    // Incrémenter le macaron de notification non lue
+                    const badge = document.getElementById('unread-msg-badge');
+                    const count = parseInt(badge.textContent || '0') + 1;
+                    badge.textContent = count;
+                    badge.classList.remove('hidden');
+                }
+            });
+        }
+
+        // --- SIGNALEMENT DE MESSAGE ---
+        function openReportMsgModal(msgId, senderId, content) {
+            document.getElementById('report-msg-id').value = msgId;
+            document.getElementById('report-reported-user-id').value = senderId;
+            document.getElementById('report-msg-preview').textContent = `"${content}"`;
+            document.getElementById('report-msg-modal').classList.remove('hidden');
+        }
+        function closeReportMsgModal() {
+            document.getElementById('report-msg-modal').classList.add('hidden');
+        }
+        async function handleSendReportMsg(e) {
+            e.preventDefault();
+            const messageId = document.getElementById('report-msg-id').value;
+            const reportedUserId = document.getElementById('report-reported-user-id').value;
+            const messageContent = document.getElementById('report-msg-preview').textContent;
+            const reason = document.getElementById('report-msg-reason').value;
+
+            try {
+                await CDCIMessaging.reportMessage({ messageId, reportedUserId, messageContent, reason });
+                alert("Signalement transmis au Bureau Administrateur. Merci d'aider à maintenir un espace éthique.");
+                closeReportMsgModal();
+            } catch (err) {
+                alert("Erreur lors du signalement : " + err.message);
+            }
+        }
+
+        function openReportPostModal(postId) {
+            const reason = prompt("Expliquez le motif de votre signalement pour cette publication :");
+            if (!reason) return;
+            CDCINewsfeed.reportPost(postId, reason).then(() => {
+                alert("Publication signalée à l'administration.");
+            }).catch(err => alert("Erreur : " + err.message));
+        }
     </script>
 </body>
 </html>
