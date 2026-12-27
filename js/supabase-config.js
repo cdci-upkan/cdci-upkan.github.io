@@ -83,15 +83,17 @@ const CDCIAuth = {
         const session = await this.getSession();
         if (!session) throw new Error("Non connecté");
 
-        const updates = {};
+        const updates = {
+            id: session.user.id
+        };
         if (pseudo !== undefined) updates.pseudo = pseudo;
         if (avatar_url !== undefined) updates.avatar_url = avatar_url;
         if (telephone !== undefined) updates.telephone = telephone;
 
+        // Utilisation de upsert pour créer le profil s'il n'existe pas encore
         const { data, error } = await supabaseClient
             .from('profiles')
-            .update(updates)
-            .eq('id', session.user.id)
+            .upsert(updates)
             .select()
             .single();
 
