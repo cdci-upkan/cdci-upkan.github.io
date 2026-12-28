@@ -20,6 +20,19 @@ if (window.supabase && SUPABASE_URL && SUPABASE_URL.includes('supabase.co')) {
     }
 }
 
+// Gérer automatiquement le retour de confirmation d'e-mail (PKCE flow Supabase v2)
+if (window.location.search.includes('code=')) {
+    window.addEventListener('DOMContentLoaded', async () => {
+        if (supabaseClient) {
+            try {
+                await supabaseClient.auth.exchangeCodeForSession(window.location.href);
+            } catch (e) {
+                console.error('Erreur échange code PKCE:', e);
+            }
+        }
+    });
+}
+
 // Helper global pour l'authentification et les rôles
 const CDCIAuth = {
     async getSession() {
