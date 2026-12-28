@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel Administration & Modération | CDCI-UPKAN</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <meta property="og:image" content="logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
@@ -38,7 +40,7 @@
         <!-- Onglets Navigation Admin -->
         <div class="flex flex-wrap items-center gap-3 border-b border-slate-800 pb-4">
             <button id="tab-btn-apps" onclick="switchAdminTab('apps')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-lg">
-                <i class="fas fa-user-clock mr-2"></i>Demandes d'Adhésion En Attente
+                <i class="fas fa-user-clock mr-2"></i>Gestion des Candidatures
             </button>
             <button id="tab-btn-reports" onclick="switchAdminTab('reports')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
                 <i class="fas fa-exclamation-triangle text-amber-400 mr-2"></i>Boîte de Signalements & Abus
@@ -49,37 +51,119 @@
         </div>
 
         <!-- ============================================================================ -->
-        <!-- SECTION 1 : DEMANDES D'ADHÉSION EN ATTENTE -->
+        <!-- SECTION 1 : CANDIDATURES EN ATTENTE & HISTORIQUE DES DOSSIERS TRAITÉS -->
         <!-- ============================================================================ -->
-        <div id="tab-content-apps" class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="text-xl font-bold text-white">Demandes d'Adhésion en Attente de Validation</h2>
-                    <p class="text-xs text-slate-400">Toutes les candidatures ci-dessous ont vérifié leur e-mail Gmail anti-robot.</p>
+        <div id="tab-content-apps" class="space-y-8">
+
+            <!-- CONTENEUR 1 : FILE D'ATTENTE DES CANDIDATURES NON ENCORE TRAITÉES -->
+            <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center">
+                            <i class="fas fa-clock text-amber-400 mr-2"></i>Demandes d'Adhésion en Attente
+                        </h2>
+                        <p class="text-xs text-slate-400">Toutes les candidatures en attente de décision. Dès qu'un dossier est traité, il passe dans le conteneur historique ci-dessous.</p>
+                    </div>
+                    <button onclick="loadApplications()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs hover:text-white">
+                        <i class="fas fa-sync-alt mr-1"></i>Actualiser
+                    </button>
                 </div>
-                <button onclick="loadApplications()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs hover:text-white">
-                    <i class="fas fa-sync-alt mr-1"></i>Actualiser
-                </button>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="bg-slate-900 text-xs uppercase text-slate-400 border-b border-slate-800">
+                            <tr>
+                                <th class="p-4">Candidat & Pseudo</th>
+                                <th class="p-4">Matricule / Promotion</th>
+                                <th class="p-4">Cellule Visée</th>
+                                <th class="p-4">Motivation</th>
+                                <th class="p-4 text-right">Actions Bureau Exécutif</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applications-tbody" class="divide-y divide-slate-800/60">
+                            <tr>
+                                <td colspan="5" class="p-6 text-center text-slate-400 text-sm">Chargement des candidatures depuis Supabase...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-slate-300">
-                    <thead class="bg-slate-900 text-xs uppercase text-slate-400 border-b border-slate-800">
-                        <tr>
-                            <th class="p-4">Candidat & Pseudo</th>
-                            <th class="p-4">Matricule / Promotion</th>
-                            <th class="p-4">Cellule Visée</th>
-                            <th class="p-4">Motivation</th>
-                            <th class="p-4 text-right">Actions Bureau Exécutif</th>
-                        </tr>
-                    </thead>
-                    <tbody id="applications-tbody" class="divide-y divide-slate-800/60">
-                        <tr>
-                            <td colspan="5" class="p-6 text-center text-slate-400 text-sm">Chargement des candidatures depuis Supabase...</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <!-- CONTENEUR 2 : HISTORIQUE DES CANDIDATURES DÉJÀ TRAITÉES AVEC FILTRES -->
+            <div class="glass-card p-8 rounded-3xl border border-slate-800 space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center">
+                            <i class="fas fa-history text-cyan-400 mr-2"></i>Historique des Candidatures Traitées
+                        </h2>
+                        <p class="text-xs text-slate-400">Recherchez et filtrez les dossiers déjà examinés (approuvés ou rejetés) pour envoyer ultérieurement la grille tarifaire.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span id="processed-count-badge" class="px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-cyan-300 font-mono text-xs font-bold">0 dossier(s)</span>
+                    </div>
+                </div>
+
+                <!-- Barre de Filtres Avancés -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
+                    <!-- Filtre Recherche Texte -->
+                    <div>
+                        <label for="filter-search" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Recherche (Nom, Pseudo, Email)</label>
+                        <input type="text" id="filter-search" oninput="applyProcessedFilters()" placeholder="Ex. Gérard..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                    </div>
+
+                    <!-- Filtre Statut -->
+                    <div>
+                        <label for="filter-status" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Filtrer par Statut</label>
+                        <select id="filter-status" onchange="applyProcessedFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                            <option value="ALL">Tous les statuts</option>
+                            <option value="APPROVED">Approuvés / Activés</option>
+                            <option value="REJECTED">Rejetés</option>
+                        </select>
+                    </div>
+
+                    <!-- Filtre Cellule -->
+                    <div>
+                        <label for="filter-cell" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Filtrer par Cellule Visée</label>
+                        <select id="filter-cell" onchange="applyProcessedFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                            <option value="ALL">Toutes les cellules</option>
+                            <option value="RESEARCH">Recherche & Accompagnement</option>
+                            <option value="SOFTWARE">Génie Logiciel & Modélisation</option>
+                            <option value="NETWORK_SEC">Réseaux & Sécurité</option>
+                            <option value="DIGITAL_UPKAN">Digitalisation Services</option>
+                        </select>
+                    </div>
+
+                    <!-- Tri par Date / Horaire -->
+                    <div>
+                        <label for="filter-sort" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Trier par Date / Horaire</label>
+                        <select id="filter-sort" onchange="applyProcessedFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                            <option value="NEWEST">Plus récents d'abord</option>
+                            <option value="OLDEST">Plus anciens d'abord</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tableau des Candidatures Traitées -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="bg-slate-900 text-xs uppercase text-slate-400 border-b border-slate-800">
+                            <tr>
+                                <th class="p-4">Candidat & Pseudo</th>
+                                <th class="p-4">Statut Décision</th>
+                                <th class="p-4">Matricule / Promotion</th>
+                                <th class="p-4">Cellule</th>
+                                <th class="p-4 text-right">Action Message Tarifs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="processed-tbody" class="divide-y divide-slate-800/60">
+                            <tr>
+                                <td colspan="5" class="p-6 text-center text-slate-400 text-sm">Chargement de l'historique...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
+
         </div>
 
         <!-- ============================================================================ -->
@@ -131,7 +215,7 @@
                     <i class="fas fa-tags text-emerald-400 mr-2"></i>Personnalisation du Message "Menu Services & Tarifs"
                 </h2>
                 <p class="text-xs text-slate-400 mt-1">
-                    Ce texte est automatiquement envoyé dans la messagerie privée de chaque nouveau membre dès que son adhésion est validée par l'administration.
+                    Ce texte peut être transmis à tout moment dans la messagerie privée des membres depuis le tableau des candidatures traitées.
                 </p>
             </div>
 
@@ -152,6 +236,8 @@
     <div id="footer-placeholder"></div>
     <script src="js/supabase-config.js"></script>
     <script>
+        let allProcessedApps = [];
+
         document.addEventListener('DOMContentLoaded', async () => {
             setTimeout(async () => {
                 if (supabaseClient) {
@@ -175,7 +261,7 @@
             }, 400);
         });
 
-        // --- NAVEGATION ONGLET ADMIN ---
+        // --- NAVIGATION ONGLET ADMIN ---
         function switchAdminTab(tabName) {
             ['apps', 'reports', 'settings'].forEach(t => {
                 document.getElementById(`tab-content-${t}`).classList.add('hidden');
@@ -186,7 +272,7 @@
             document.getElementById(`tab-btn-${tabName}`).className = "px-5 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-lg";
         }
 
-        // --- 1. GESTION DES CANDIDATURES D'ADHÉSION ---
+        // --- 1. GESTION DES CANDIDATURES (FILE D'ATTENTE & HISTORIQUE TRAITÉ) ---
         async function loadApplications() {
             const tbody = document.getElementById('applications-tbody');
             if (!supabaseClient) {
@@ -195,65 +281,164 @@
             }
 
             try {
-                const { data: apps, error } = await supabaseClient
+                // A. Chargement des candidatures EN ATTENTE
+                const { data: pendingApps, error: pErr } = await supabaseClient
                     .from('membership_applications')
                     .select('*')
                     .or('status.eq.PENDING,status.eq.PENDING_EMAIL_VERIFICATION')
                     .order('created_at', { ascending: false });
 
-                if (error) throw error;
+                if (pErr) throw pErr;
 
-                if (!apps || apps.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucune demande d\'adhésion en attente.</td></tr>';
-                    return;
+                if (!pendingApps || pendingApps.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm"><i class="fas fa-check-circle text-emerald-400 mr-2"></i>Aucune demande d\'adhésion en attente. Tous les dossiers ont été examinés !</td></tr>';
+                } else {
+                    tbody.innerHTML = pendingApps.map(app => {
+                        const isEmailVerified = app.status === 'PENDING';
+                        return `
+                        <tr>
+                            <td class="p-4">
+                                <span class="font-bold text-white">${app.nom_complet}</span>
+                                <span class="text-xs text-cyan-400 font-mono">@${app.pseudo || 'aucun'}</span><br>
+                                <span class="text-xs text-slate-400">${app.email}</span>
+                                ${app.telephone ? `<span class="text-xs text-emerald-400 font-mono ml-2"><i class="fas fa-phone text-[10px] mr-1"></i>${app.telephone}</span>` : ''}
+                                ${isEmailVerified
+                                    ? '<span class="inline-block ml-2 px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 text-[10px] font-bold"><i class="fas fa-check-circle mr-1"></i>Gmail Vérifié</span>'
+                                    : '<span class="inline-block ml-2 px-2 py-0.5 rounded-full bg-amber-950 text-amber-400 text-[10px] font-bold"><i class="fas fa-clock mr-1"></i>En attente clic Gmail</span>'}
+                            </td>
+                            <td class="p-4 text-xs">${app.matricule}<br><span class="text-slate-400">${app.promotion}</span></td>
+                            <td class="p-4"><span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs font-semibold">${app.preferred_cell_id}</span></td>
+                            <td class="p-4 text-xs text-slate-400 max-w-xs truncate" title="${app.motivation}">${app.motivation}</td>
+                            <td class="p-4 text-right flex items-center justify-end gap-1.5 flex-wrap">
+                                <!-- Activer Compte -->
+                                <button onclick="handleActivateAccountOnly('${app.id}', '${app.user_id}', '${app.email}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow" title="Valider la candidature et activer le compte">
+                                    <i class="fas fa-user-check mr-1"></i>Activer Compte
+                                </button>
+
+                                <!-- Envoyer Tarifs -->
+                                <button onclick="handleSendTarifsOnly('${app.user_id}')" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow" title="Envoyer le catalogue des services et tarifs au membre">
+                                    <i class="fas fa-paper-plane mr-1"></i>Envoyer Tarifs
+                                </button>
+
+                                <!-- Rejeter -->
+                                <button onclick="handleRejectCandidate('${app.id}', '${app.user_id}')" class="px-2.5 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 text-xs font-semibold border border-red-500/30">
+                                    Rejeter
+                                </button>
+                            </td>
+                        </tr>
+                    `;}).join('');
                 }
 
-                tbody.innerHTML = apps.map(app => {
-                    const isEmailVerified = app.status === 'PENDING';
-                    return `
-                    <tr>
-                        <td class="p-4">
-                            <span class="font-bold text-white">${app.nom_complet}</span>
-                            <span class="text-xs text-cyan-400 font-mono">@${app.pseudo || 'aucun'}</span><br>
-                            <span class="text-xs text-slate-400">${app.email}</span>
-                            ${app.telephone ? `<span class="text-xs text-emerald-400 font-mono ml-2"><i class="fas fa-phone text-[10px] mr-1"></i>${app.telephone}</span>` : ''}
-                            ${isEmailVerified
-                                ? '<span class="inline-block ml-2 px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 text-[10px] font-bold"><i class="fas fa-check-circle mr-1"></i>Gmail Vérifié</span>'
-                                : '<span class="inline-block ml-2 px-2 py-0.5 rounded-full bg-amber-950 text-amber-400 text-[10px] font-bold"><i class="fas fa-clock mr-1"></i>En attente clic Gmail</span>'}
-                        </td>
-                        <td class="p-4 text-xs">${app.matricule}<br><span class="text-slate-400">${app.promotion}</span></td>
-                        <td class="p-4"><span class="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 text-xs font-semibold">${app.preferred_cell_id}</span></td>
-                        <td class="p-4 text-xs text-slate-400 max-w-xs truncate" title="${app.motivation}">${app.motivation}</td>
-                        <td class="p-4 text-right space-x-2">
-                            <button onclick="handleApproveCandidate('${app.id}', '${app.user_id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow flex-inline items-center space-x-1">
-                                <i class="fas fa-check mr-1"></i>
-                                <span>Approuver & Envoyer Tarifs</span>
-                            </button>
-                            <button onclick="handleRejectCandidate('${app.id}', '${app.user_id}')" class="px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 text-xs font-semibold border border-red-500/30">
-                                Rejeter
-                            </button>
-                        </td>
-                    </tr>
-                `;}).join('');
+                // B. Chargement des candidatures DÉJÀ TRAITÉES dans le conteneur du bas
+                await loadProcessedApplications();
+
             } catch (err) {
                 console.error("Erreur chargement candidatures :", err);
                 tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Erreur de chargement.</td></tr>';
             }
         }
 
-        async function handleApproveCandidate(appId, userId) {
-            if (!confirm("Voulez-vous approuver ce membre ? Il recevra immédiatement la grille tarifaire des services dans sa messagerie.")) return;
+        async function loadProcessedApplications() {
             try {
-                await CDCIAdmin.approveApplication(appId, userId);
-                alert("Membre approuvé avec succès ! Grille tarifaire transmise.");
+                const { data: procApps, error } = await supabaseClient
+                    .from('membership_applications')
+                    .select('*')
+                    .or('status.eq.APPROVED,status.eq.REJECTED')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                allProcessedApps = procApps || [];
+                applyProcessedFilters();
+            } catch (err) {
+                console.error("Erreur chargement historiques traités :", err);
+            }
+        }
+
+        function applyProcessedFilters() {
+            const tbody = document.getElementById('processed-tbody');
+            const searchVal = (document.getElementById('filter-search')?.value || '').toLowerCase();
+            const statusVal = document.getElementById('filter-status')?.value || 'ALL';
+            const cellVal = document.getElementById('filter-cell')?.value || 'ALL';
+            const sortVal = document.getElementById('filter-sort')?.value || 'NEWEST';
+
+            let filtered = allProcessedApps.filter(app => {
+                const matchText = (app.nom_complet || '').toLowerCase().includes(searchVal) ||
+                                  (app.pseudo || '').toLowerCase().includes(searchVal) ||
+                                  (app.email || '').toLowerCase().includes(searchVal) ||
+                                  (app.telephone || '').toLowerCase().includes(searchVal);
+
+                const matchStatus = statusVal === 'ALL' || app.status === statusVal;
+                const matchCell = cellVal === 'ALL' || app.preferred_cell_id === cellVal;
+
+                return matchText && matchStatus && matchCell;
+            });
+
+            filtered.sort((a, b) => {
+                const dA = new Date(a.created_at).getTime();
+                const dB = new Date(b.created_at).getTime();
+                return sortVal === 'NEWEST' ? dB - dA : dA - dB;
+            });
+
+            const countBadge = document.getElementById('processed-count-badge');
+            if (countBadge) countBadge.textContent = `${filtered.length} dossier(s) trouvé(s)`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 text-sm">Aucun dossier traité ne correspond à vos filtres de recherche.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(app => {
+                const isApproved = app.status === 'APPROVED';
+                const dateStr = new Date(app.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+                return `
+                <tr>
+                    <td class="p-4">
+                        <span class="font-bold text-white">${app.nom_complet}</span>
+                        <span class="text-xs text-cyan-400 font-mono">@${app.pseudo || 'aucun'}</span><br>
+                        <span class="text-xs text-slate-400">${app.email}</span>
+                        ${app.telephone ? `<span class="text-xs text-emerald-400 font-mono ml-2"><i class="fas fa-phone text-[10px] mr-1"></i>${app.telephone}</span>` : ''}
+                    </td>
+                    <td class="p-4">
+                        ${isApproved
+                            ? '<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 text-xs font-bold border border-emerald-500/30"><i class="fas fa-check-circle mr-1"></i>Approuvé & Activé</span>'
+                            : '<span class="px-2.5 py-1 rounded-full bg-red-950 text-red-400 text-xs font-bold border border-red-500/30"><i class="fas fa-times-circle mr-1"></i>Rejeté</span>'}
+                        <span class="block text-[10px] text-slate-500 mt-1">${dateStr}</span>
+                    </td>
+                    <td class="p-4 text-xs">${app.matricule}<br><span class="text-slate-400">${app.promotion}</span></td>
+                    <td class="p-4"><span class="px-2.5 py-1 rounded-full bg-slate-800 text-cyan-300 text-xs font-semibold">${app.preferred_cell_id}</span></td>
+                    <td class="p-4 text-right">
+                        <button onclick="handleSendTarifsOnly('${app.user_id}')" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow transition-transform transform hover:scale-105" title="Envoyer ou renvoyer le catalogue des services à ce membre">
+                            <i class="fas fa-paper-plane mr-1.5"></i>Envoyer Tarifs
+                        </button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        async function handleActivateAccountOnly(appId, userId, userEmail) {
+            if (!confirm("Voulez-vous activer le compte de ce membre ? Le dossier passera dans l'historique des candidatures traitées.")) return;
+            try {
+                await CDCIAdmin.approveAccountOnly(appId, userId, userEmail);
+                alert("Compte activé avec succès ! L'étudiant peut désormais accéder à son espace membre.");
                 loadApplications();
             } catch (err) {
-                alert("Erreur lors de la validation : " + err.message);
+                alert("Erreur lors de l'activation : " + err.message);
+            }
+        }
+
+        async function handleSendTarifsOnly(userId) {
+            try {
+                await CDCIAdmin.sendTarifsMessageToUser(userId);
+                alert("✉️ Catalogue des services & tarifs transmis avec succès dans la messagerie du membre !");
+            } catch (err) {
+                alert("Erreur lors de l'envoi du message : " + err.message);
             }
         }
 
         async function handleRejectCandidate(appId, userId) {
-            if (!confirm("Voulez-vous rejeter cette candidature ?")) return;
+            if (!confirm("Voulez-vous rejeter cette candidature ? Le dossier sera déplacé dans l'historique.")) return;
             try {
                 await CDCIAdmin.rejectApplication(appId, userId);
                 alert("Candidature rejetée.");
@@ -297,17 +482,12 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-                        <!-- Action 1 : Restreindre l'accès à ce destinataire spécifiquement -->
                         <button onclick="handleRestrictHarasser('${r.id}', '${r.reported_user_id}', '${r.reporter_id}')" class="px-3.5 py-2 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 hover:bg-amber-600/30 text-xs font-bold" title="Empêche cet auteur de contacter cette victime spécifique sans bannir son compte">
                             <i class="fas fa-user-slash mr-1"></i>Restreindre l'accès à ce destinataire
                         </button>
-
-                        <!-- Action 2 : Bannir / Supprimer le compte de l'harceleur -->
                         <button onclick="handleBanUser('${r.id}', '${r.reported_user_id}')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow">
                             <i class="fas fa-ban mr-1"></i>Bannir le compte de l'Auteur
                         </button>
-
-                        <!-- Action 3 : Classer sans suite -->
                         <button onclick="handleDismissMsgReport('${r.id}')" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white text-xs">
                             Classer sans suite
                         </button>

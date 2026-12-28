@@ -193,7 +193,7 @@ const CDCIMessaging = {
         return data;
     },
 
-    subscribeToMessages(currentUserId, onNewMessageCallback) {
+    subscribeToMessages(currentUserId, onNewMessageCallback, onMessageUpdateCallback) {
         if (!supabaseClient) return null;
         return supabaseClient
             .channel('public:messages')
@@ -209,7 +209,71 @@ const CDCIMessaging = {
                     if (onNewMessageCallback) onNewMessageCallback(payload.new);
                 }
             )
+            .on(
+                'postgres_changes',
+                {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'messages',
+                    filter: `sender_id=eq.${currentUserId}`
+                },
+                (payload) => {
+                    if (onMessageUpdateCallback) onMessageUpdateCallback(payload.new);
+                }
+            )
             .subscribe();
+    },
+
+    async getUnreadCount() {
+        if (!supabaseClient) return 0;
+        const session = await CDCIAuth.getSession();
+        if (!session) return 0;
+        const currentUserId = session.user.id;
+        try {
+            const { count, error } = await supabaseClient
+                .from('messages')
+                .select('*', { count: 'exact', head: true })
+                .eq('receiver_id', currentUserId)
+                .eq('is_read', false);
+            if (error) throw error;
+            return count || 0;
+        } catch (e) {
+            console.error('Erreur getUnreadCount:', e);
+            return 0;
+        }
+    },
+
+    async markConversationAsRead(otherUserId) {
+        if (!supabaseClient) return;
+        const session = await CDCIAuth.getSession();
+        if (!session) return;
+        const currentUserId = session.user.id;
+        try {
+            await supabaseClient
+                .from('messages')
+                .update({ is_read: true, status: 'read' })
+                .eq('receiver_id', currentUserId)
+                .eq('sender_id', otherUserId)
+                .eq('is_read', false);
+        } catch (e) {
+            console.error('Erreur markConversationAsRead:', e);
+        }
+    },
+
+    async markDeliveredMessages() {
+        if (!supabaseClient) return;
+        const session = await CDCIAuth.getSession();
+        if (!session) return;
+        const currentUserId = session.user.id;
+        try {
+            await supabaseClient
+                .from('messages')
+                .update({ status: 'delivered' })
+                .eq('receiver_id', currentUserId)
+                .eq('status', 'sent');
+        } catch (e) {
+            console.error('Erreur markDeliveredMessages:', e);
+        }
     },
 
     async reportMessage({ messageId, reportedUserId, messageContent, reason }) {
@@ -305,6 +369,29 @@ const CDCINewsfeed = {
             .single();
 
         if (error) throw error;
+
+        // Gérer les mentions @pseudo (tags) dans le post
+        const mentionMatches = content.match(/@([a-zA-Z0-9_.-]+)/g);
+        if (mentionMatches && mentionMatches.length > 0) {
+            const pseudos = mentionMatches.map(m => m.substring(1));
+            const { data: taggedUsers } = await supabaseClient
+                .from('profiles')
+                .select('id, pseudo')
+                .in('pseudo', pseudos);
+
+            if (taggedUsers) {
+                for (const tu of taggedUsers) {
+                    await CDCINotifications.createNotification({
+                        userId: tu.id,
+                        actorId: session.user.id,
+                        type: 'TAG',
+                        referenceId: data.id,
+                        content: 'vous a mentionné dans une publication.'
+                    });
+                }
+            }
+        }
+
         return data;
     },
 
@@ -314,7 +401,6 @@ const CDCINewsfeed = {
         if (!session) return;
         const userId = session.user.id;
 
-        // Vérifier si déjà liké
         const { data: existing } = await supabaseClient
             .from('feed_likes')
             .select('id')
@@ -326,7 +412,26 @@ const CDCINewsfeed = {
             await supabaseClient.from('feed_likes').delete().eq('id', existing.id);
         } else {
             await supabaseClient.from('feed_likes').insert([{ post_id: postId, user_id: userId }]);
+            const { data: postData } = await supabaseClient.from('feed_posts').select('author_id').eq('id', postId).single();
+            if (postData) {
+                await CDCINotifications.createNotification({
+                    userId: postData.author_id,
+                    actorId: userId,
+                    type: 'LIKE_POST',
+                    referenceId: postId,
+                    content: 'a aimé votre publication.'
+                });
+            }
         }
+    },
+
+    formatMentions(text) {
+        if (!text) return '';
+        const escaped = text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        return escaped.replace(/@([a-zA-Z0-9_.-]+)/g, '<span class="text-cyan-400 font-semibold bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30">@$1</span>');
     },
 
     async getPostComments(postId) {
@@ -336,7 +441,8 @@ const CDCINewsfeed = {
                 .from('feed_comments')
                 .select(`
                     *,
-                    author:profiles(id, nom_complet, pseudo, avatar_url)
+                    author:profiles(id, nom_complet, pseudo, avatar_url),
+                    likes:feed_comment_likes(id, user_id)
                 `)
                 .eq('post_id', postId)
                 .order('created_at', { ascending: true });
@@ -348,7 +454,7 @@ const CDCINewsfeed = {
         }
     },
 
-    async addPostComment(postId, content) {
+    async addPostComment(postId, content, parentId = null) {
         if (!supabaseClient) throw new Error("Supabase non initialisé");
         const session = await CDCIAuth.getSession();
         if (!session) throw new Error("Non connecté");
@@ -357,6 +463,7 @@ const CDCINewsfeed = {
             .from('feed_comments')
             .insert([{
                 post_id: postId,
+                parent_id: parentId,
                 author_id: session.user.id,
                 content: content
             }])
@@ -364,7 +471,98 @@ const CDCINewsfeed = {
             .single();
 
         if (error) throw error;
+
+        // Notifier auteur post, auteur commentaire parent, et tags @pseudo
+        if (parentId) {
+            const { data: parentComm } = await supabaseClient.from('feed_comments').select('author_id').eq('id', parentId).single();
+            if (parentComm) {
+                await CDCINotifications.createNotification({
+                    userId: parentComm.author_id,
+                    actorId: session.user.id,
+                    type: 'REPLY',
+                    referenceId: postId,
+                    content: 'a répondu à votre commentaire.'
+                });
+            }
+        } else {
+            const { data: postData } = await supabaseClient.from('feed_posts').select('author_id').eq('id', postId).single();
+            if (postData) {
+                await CDCINotifications.createNotification({
+                    userId: postData.author_id,
+                    actorId: session.user.id,
+                    type: 'COMMENT',
+                    referenceId: postId,
+                    content: 'a commenté votre publication.'
+                });
+            }
+        }
+
+        const mentionMatches = content.match(/@([a-zA-Z0-9_.-]+)/g);
+        if (mentionMatches && mentionMatches.length > 0) {
+            const pseudos = mentionMatches.map(m => m.substring(1));
+            const { data: taggedUsers } = await supabaseClient
+                .from('profiles')
+                .select('id, pseudo')
+                .in('pseudo', pseudos);
+
+            if (taggedUsers) {
+                for (const tu of taggedUsers) {
+                    await CDCINotifications.createNotification({
+                        userId: tu.id,
+                        actorId: session.user.id,
+                        type: 'TAG',
+                        referenceId: postId,
+                        content: 'vous a mentionné dans un commentaire.'
+                    });
+                }
+            }
+        }
+
         return data;
+    },
+
+    async toggleCommentLike(commentId) {
+        if (!supabaseClient) return;
+        const session = await CDCIAuth.getSession();
+        if (!session) return;
+        const userId = session.user.id;
+
+        const { data: existing } = await supabaseClient
+            .from('feed_comment_likes')
+            .select('id')
+            .eq('comment_id', commentId)
+            .eq('user_id', userId)
+            .single();
+
+        if (existing) {
+            await supabaseClient.from('feed_comment_likes').delete().eq('id', existing.id);
+        } else {
+            await supabaseClient.from('feed_comment_likes').insert([{ comment_id: commentId, user_id: userId }]);
+            const { data: commData } = await supabaseClient.from('feed_comments').select('author_id, post_id').eq('id', commentId).single();
+            if (commData) {
+                await CDCINotifications.createNotification({
+                    userId: commData.author_id,
+                    actorId: userId,
+                    type: 'LIKE_COMMENT',
+                    referenceId: commData.post_id,
+                    content: 'a aimé votre commentaire.'
+                });
+            }
+        }
+    }
+
+        const { data: existing } = await supabaseClient
+            .from('feed_comment_likes')
+            .select('id')
+            .eq('comment_id', commentId)
+            .eq('user_id', userId)
+            .single();
+
+        if (existing) {
+            await supabaseClient.from('feed_comment_likes').delete().eq('id', existing.id);
+        } else {
+            await supabaseClient.from('feed_comment_likes').insert([{ comment_id: commentId, user_id: userId }]);
+        }
     },
 
     async reportPost(postId, reason) {
@@ -382,6 +580,113 @@ const CDCINewsfeed = {
 
         if (error) throw error;
         return data;
+    },
+
+    async deletePost(postId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const session = await CDCIAuth.getSession();
+        if (!session) throw new Error("Non connecté");
+
+        const { error } = await supabaseClient
+            .from('feed_posts')
+            .delete()
+            .eq('id', postId);
+
+        if (error) throw error;
+    }
+};
+
+// ============================================================================
+// MODULE NOTIFICATIONS EN TEMPS RÉEL (CDCINotifications)
+// ============================================================================
+const CDCINotifications = {
+    async createNotification({ userId, actorId, type, referenceId, content }) {
+        if (!supabaseClient || !userId || !actorId || userId === actorId) return;
+        try {
+            await supabaseClient.from('notifications').insert([{
+                user_id: userId,
+                actor_id: actorId,
+                type: type,
+                reference_id: referenceId,
+                content: content
+            }]);
+        } catch (e) {
+            console.error('Erreur createNotification:', e);
+        }
+    },
+
+    async getNotifications() {
+        if (!supabaseClient) return [];
+        const session = await CDCIAuth.getSession();
+        if (!session) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('notifications')
+                .select(`
+                    *,
+                    actor:profiles!actor_id(id, nom_complet, pseudo, avatar_url)
+                `)
+                .eq('user_id', session.user.id)
+                .order('created_at', { ascending: false })
+                .limit(30);
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getNotifications:', e);
+            return [];
+        }
+    },
+
+    async getUnreadCount() {
+        if (!supabaseClient) return 0;
+        const session = await CDCIAuth.getSession();
+        if (!session) return 0;
+        try {
+            const { count, error } = await supabaseClient
+                .from('notifications')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', session.user.id)
+                .eq('is_read', false);
+            if (error) throw error;
+            return count || 0;
+        } catch (e) {
+            console.error('Erreur getUnreadCount notifications:', e);
+            return 0;
+        }
+    },
+
+    async markAllAsRead() {
+        if (!supabaseClient) return;
+        const session = await CDCIAuth.getSession();
+        if (!session) return;
+        try {
+            await supabaseClient
+                .from('notifications')
+                .update({ is_read: true })
+                .eq('user_id', session.user.id)
+                .eq('is_read', false);
+        } catch (e) {
+            console.error('Erreur markAllAsRead:', e);
+        }
+    },
+
+    subscribeToNotifications(currentUserId, onNewNotificationCallback) {
+        if (!supabaseClient) return null;
+        return supabaseClient
+            .channel('public:notifications')
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'notifications',
+                    filter: `user_id=eq.${currentUserId}`
+                },
+                (payload) => {
+                    if (onNewNotificationCallback) onNewNotificationCallback(payload.new);
+                }
+            )
+            .subscribe();
     }
 };
 
@@ -413,16 +718,25 @@ const CDCIAdmin = {
         return data;
     },
 
-    async approveApplication(appId, userId) {
+    async approveAccountOnly(appId, userId, userEmail = null) {
         if (!supabaseClient) throw new Error("Supabase non initialisé");
 
-        // 1. Mettre à jour le statut du compte dans profiles -> active
-        const { error: profErr } = await supabaseClient
-            .from('profiles')
-            .update({ statut_compte: 'active' })
-            .eq('id', userId);
+        // 1. Mettre à jour le statut du compte dans profiles -> active (par ID et par e-mail)
+        if (userId && userId !== 'undefined' && userId !== 'null') {
+            const { error: pErr1 } = await supabaseClient
+                .from('profiles')
+                .update({ statut_compte: 'active' })
+                .eq('id', userId);
+            if (pErr1) console.warn("Avertissement maj profile par ID:", pErr1);
+        }
 
-        if (profErr) throw profErr;
+        if (userEmail) {
+            const { error: pErr2 } = await supabaseClient
+                .from('profiles')
+                .update({ statut_compte: 'active' })
+                .eq('email', userEmail);
+            if (pErr2) console.warn("Avertissement maj profile par Email:", pErr2);
+        }
 
         // 2. Mettre à jour la candidature -> APPROVED
         const { error: appErr } = await supabaseClient
@@ -431,17 +745,38 @@ const CDCIAdmin = {
             .eq('id', appId);
 
         if (appErr) throw appErr;
+    },
 
-        // 3. Envoyer automatiquement le message de bienvenue avec la grille tarifaire & services
+    async sendTarifsMessageToUser(userId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        if (!userId || userId === 'undefined' || userId === 'null') {
+            throw new Error("Identifiant membre introuvable pour l'envoi du message.");
+        }
+
         const tarifsText = await this.getServiceTarifsSettings();
-        if (tarifsText) {
-            const session = await CDCIAuth.getSession();
-            const adminSenderId = session ? session.user.id : userId;
-            await supabaseClient.from('messages').insert([{
-                sender_id: adminSenderId,
-                receiver_id: userId,
-                content: tarifsText
-            }]);
+        if (!tarifsText) throw new Error("Aucun texte de tarifs configuré dans le panel admin.");
+
+        const session = await CDCIAuth.getSession();
+        const adminSenderId = session ? session.user.id : userId;
+
+        const { data, error } = await supabaseClient.from('messages').insert([{
+            sender_id: adminSenderId,
+            receiver_id: userId,
+            content: tarifsText
+        }]);
+
+        if (error) throw error;
+        return data;
+    },
+
+    async approveApplication(appId, userId, userEmail = null) {
+        await this.approveAccountOnly(appId, userId, userEmail);
+        if (userId && userId !== 'undefined' && userId !== 'null') {
+            try {
+                await this.sendTarifsMessageToUser(userId);
+            } catch (e) {
+                console.warn("Envoi automatique tarifs omis:", e);
+            }
         }
     },
 

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation Technique | CDCI-UPKAN</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <meta property="og:image" content="logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <div id="navbar-placeholder"></div>
+
+    <header class="py-16 bg-slate-900/65 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="px-4 py-1.5 rounded-full bg-indigo-950 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tracking-wide uppercase mb-4 inline-block">
+                Documentation & Références
+            </span>
+            <h1 class="text-4xl lg:text-5xl font-black text-white mb-4">Documentation Technique du CDCI-UPKAN</h1>
+            <p class="max-w-3xl mx-auto text-slate-400 text-base">
+                Présentation des spécifications académiques et techniques du portail de l'Université Pédagogique de Kananga.
+            </p>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
+
+        <!-- Section: Résumé Institutionnel -->
+        <section class="glass-card p-8 lg:p-10 rounded-3xl border border-indigo-500/30 space-y-6">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Cadre Académique et Scientifique</h2>
+                    <p class="text-xs text-slate-400">Université Pédagogique de Kananga (UPKAN)</p>
+                </div>
+            </div>
+            <div class="text-slate-300 text-sm leading-relaxed space-y-4">
+                <p>
+                    Le Campus des Développeurs et Chercheurs en Informatique de l'UPKAN (CDCI-UPKAN) a pour mission de fédérer les compétences en informatique afin de stimuler la recherche scientifique, le génie logiciel et la transformation numérique de l'institution.
+                </p>
+                <p>
+                    Devise : <strong class="text-cyan-400">« Concevoir • Digitaliser • Innover »</strong>
+                </p>
+            </div>
+        </section>
+
+        <!-- Section: Rôle du Bureau Exécutif -->
+        <section class="glass-card p-8 lg:p-10 rounded-3xl border border-indigo-500/30 space-y-6">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-users-cog"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Gouvernance & Administration</h2>
+                    <p class="text-xs text-slate-400">Attributions du Bureau Exécutif et des Cellules</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-300">
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-check-circle text-emerald-400 mr-2"></i>Validation des Adhésions</h3>
+                    <p class="text-xs text-slate-400">Examen et validation des candidatures des étudiants, enseignants et partenaires par les administrateurs.</p>
+                </div>
+                <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-800">
+                    <h3 class="text-white font-bold mb-2 flex items-center"><i class="fas fa-graduation-cap text-cyan-400 mr-2"></i>Clinique de Rédaction</h3>
+                    <p class="text-xs text-slate-400">Suivi et relecture méthodologique des mémoires et TFC des récipiendaires de Licence et Master.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Script de Configuration Base de Données Supabase -->
+        <section class="glass-card p-8 lg:p-10 rounded-3xl border border-indigo-500/30 space-y-6">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center text-xl font-bold">
+                    <i class="fas fa-database"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Script SQL de Configuration Supabase</h2>
+                    <p class="text-xs text-slate-400">À exécuter dans l'éditeur SQL du Dashboard Supabase</p>
+                </div>
+            </div>
+            <div class="relative">
+                <pre class="bg-slate-950 p-6 rounded-2xl border border-slate-800 text-xs text-emerald-400 font-mono overflow-x-auto selection:bg-indigo-900 selection:text-white leading-relaxed">
+-- ============================================================================
+-- 1. EXTENSIONS & PROFILES
+-- ============================================================================
+ALTER TABLE IF EXISTS public.profiles
+    ADD COLUMN IF NOT EXISTS pseudo TEXT UNIQUE,
+    ADD COLUMN IF NOT EXISTS avatar_url TEXT,
+    ADD COLUMN IF NOT EXISTS telephone TEXT,
+    ADD COLUMN IF NOT EXISTS blocked_recipient_ids JSONB DEFAULT '[]'::jsonb;
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lecture profils" ON public.profiles;
+CREATE POLICY "Lecture profils" ON public.profiles FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Modification propre profil" ON public.profiles;
+CREATE POLICY "Modification propre profil" ON public.profiles FOR ALL USING (auth.uid() = id);
+
+-- 2. CANDIDATURES D'ADHÉSION
+ALTER TABLE IF EXISTS public.membership_applications
+    ADD COLUMN IF NOT EXISTS pseudo TEXT,
+    ADD COLUMN IF NOT EXISTS telephone TEXT,
+    ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT FALSE;
+
+-- 3. MESSAGERIE PRIVÉE ENTRE MEMBRES
+CREATE TABLE IF NOT EXISTS public.messages (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    sender_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    receiver_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    content TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    status TEXT DEFAULT 'sent',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Voir ses propres messages" ON public.messages
+    FOR SELECT USING (auth.uid() = sender_id OR auth.uid() = receiver_id);
+
+CREATE POLICY "Envoyer un message" ON public.messages
+    FOR INSERT WITH CHECK (auth.uid() = sender_id);
+
+CREATE POLICY "Mettre a jour statut lecture" ON public.messages
+    FOR UPDATE USING (auth.uid() = receiver_id OR auth.uid() = sender_id);
+
+-- 4. SIGNALEMENTS DE MESSAGES ET D'ABUS
+CREATE TABLE IF NOT EXISTS public.message_reports (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    reporter_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    reported_user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    message_id UUID REFERENCES public.messages(id) ON DELETE SET NULL,
+    message_content TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT DEFAULT 'PENDING',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.message_reports ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Creer un signalement message" ON public.message_reports
+    FOR INSERT WITH CHECK (auth.uid() = reporter_id);
+
+CREATE POLICY "Lecture admin signalements messages" ON public.message_reports
+    FOR SELECT USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+CREATE POLICY "Modification admin signalements messages" ON public.message_reports
+    FOR UPDATE USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+-- 5. PARAMÈTRES ET TARIFS CDCI (ADMIN)
+CREATE TABLE IF NOT EXISTS public.admin_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.admin_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Lecture publique admin settings" ON public.admin_settings
+    FOR SELECT USING (true);
+
+CREATE POLICY "Modification admin settings" ON public.admin_settings
+    FOR ALL USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+INSERT INTO public.admin_settings (key, value)
+VALUES (
+    'welcome_services_tarifs',
+    'Félicitations et bienvenue au CDCI-UPKAN !
+
+Voici le catalogue de nos prestations et services avec tarifs préférentiels pour les membres :
+
+1. Modélisation & Génie Logiciel (UML/Merise) : Gratuit pour membres effectifs / 25$ pour tiers.
+2. Conception & Développement Web (Sites/Apps Web) : Réduction de 40% sur devis.
+3. Développement Applications Mobile Android & Desktop : Réduction de 30% sur devis.
+4. Clinique de Rédaction & Relecture Mémoire/TFC : Accompagnement gratuit sur réservation.
+5. Formations & Bootcamps Certifiants : Inscription prioritaire offerte.'
+) ON CONFLICT (key) DO NOTHING;
+
+-- 6. FIL D'ACTUALITÉS PUBLIQUES (POSTS, LIKES, COMMENTS, SIGNALEMENTS)
+CREATE TABLE IF NOT EXISTS public.feed_posts (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    author_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    content TEXT NOT NULL,
+    image_url TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.feed_likes (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    post_id UUID REFERENCES public.feed_posts(id) ON DELETE CASCADE NOT NULL,
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(post_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.feed_comments (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    post_id UUID REFERENCES public.feed_posts(id) ON DELETE CASCADE NOT NULL,
+    parent_id UUID REFERENCES public.feed_comments(id) ON DELETE CASCADE NULL,
+    author_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.feed_comment_likes (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    comment_id UUID REFERENCES public.feed_comments(id) ON DELETE CASCADE NOT NULL,
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(comment_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.feed_reports (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    post_id UUID REFERENCES public.feed_posts(id) ON DELETE CASCADE NOT NULL,
+    reporter_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT DEFAULT 'PENDING',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.feed_posts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.feed_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.feed_comments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.feed_comment_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.feed_reports ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Lecture posts" ON public.feed_posts FOR SELECT USING (true);
+CREATE POLICY "Creation post auth" ON public.feed_posts FOR INSERT WITH CHECK (auth.uid() = author_id);
+CREATE POLICY "Suppression propre post ou admin" ON public.feed_posts FOR DELETE USING (auth.uid() = author_id OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+CREATE POLICY "Lecture likes" ON public.feed_likes FOR SELECT USING (true);
+CREATE POLICY "Gestion propre like" ON public.feed_likes FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "Lecture comments" ON public.feed_comments FOR SELECT USING (true);
+CREATE POLICY "Creation comment auth" ON public.feed_comments FOR INSERT WITH CHECK (auth.uid() = author_id);
+CREATE POLICY "Suppression propre comment ou admin" ON public.feed_comments FOR DELETE USING (auth.uid() = author_id OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+CREATE POLICY "Lecture comment likes" ON public.feed_comment_likes FOR SELECT USING (true);
+CREATE POLICY "Gestion propre comment like" ON public.feed_comment_likes FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "Signalement post" ON public.feed_reports FOR INSERT WITH CHECK (auth.uid() = reporter_id);
+CREATE POLICY "Lecture admin feed reports" ON public.feed_reports FOR SELECT USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+-- 7. NOTIFICATIONS EN TEMPS RÉEL
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    actor_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    type TEXT NOT NULL,
+    reference_id UUID,
+    content TEXT,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Voir ses propres notifications" ON public.notifications
+    FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Creer notification" ON public.notifications
+    FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Mettre a jour lecture notification" ON public.notifications
+    FOR UPDATE USING (auth.uid() = user_id);
+
+-- 8. ACTIVATION REALTIME POUR SUPABASE
+BEGIN;
+  DROP PUBLICATION IF EXISTS supabase_realtime;
+  CREATE PUBLICATION supabase_realtime FOR TABLE public.messages, public.feed_posts, public.feed_comments, public.feed_comment_likes, public.feed_likes, public.notifications;
+COMMIT;</pre>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <script src="js/supabase-config.js"></script>
+</body>
+</html>

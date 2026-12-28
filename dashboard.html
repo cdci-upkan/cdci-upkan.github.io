@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Espace Membre & Forum | CDCI-UPKAN</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <meta property="og:image" content="logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = { darkMode: 'class', theme: { extend: { colors: { darkBg: '#0b0f19', cardBg: '#0f172a' } } } }
@@ -47,6 +49,13 @@
                     <i class="fas fa-comments text-sm"></i>
                     <span>Messagerie Membres</span>
                     <span id="unread-msg-badge" class="hidden absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-black border-2 border-darkBg animate-pulse">0</span>
+                </button>
+
+                <!-- Bouton Notifications -->
+                <button onclick="toggleNotificationsModal()" class="relative px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 flex items-center space-x-2">
+                    <i class="fas fa-bell text-amber-400"></i>
+                    <span>Notifications</span>
+                    <span id="notification-badge" class="hidden absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-black border-2 border-darkBg animate-pulse">0</span>
                 </button>
 
                 <!-- Bouton Éditer mon profil -->
@@ -279,8 +288,28 @@
     </div>
 
     <!-- ============================================================================ -->
-    <!-- MODAL 3 : SIGNALEMENT DE MESSAGE (SÉCURITÉ & RESPECT) -->
+    <!-- MODAL 4 : NOTIFICATIONS D'ACTIVITÉS -->
     <!-- ============================================================================ -->
+    <div id="notifications-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4">
+        <div class="glass-card w-full max-w-lg p-6 rounded-3xl border border-indigo-500/30 space-y-4 max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center">
+                    <i class="fas fa-bell text-amber-400 mr-2"></i>Notifications d'Activités
+                </h3>
+                <button onclick="toggleNotificationsModal()" class="text-slate-400 hover:text-white p-2">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="notifications-list-container" class="flex-grow overflow-y-auto space-y-2 divide-y divide-slate-800/60">
+                <div class="text-center text-slate-500 text-xs py-8">Chargement...</div>
+            </div>
+            <div class="pt-2 border-t border-slate-800 flex justify-end">
+                <button onclick="markAllNotificationsAsRead()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+                    Tout marquer comme lu
+                </button>
+            </div>
+        </div>
+    </div>
     <div id="report-msg-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4">
         <div class="glass-card w-full max-w-md p-6 rounded-3xl border border-red-500/30 space-y-4">
             <h3 class="text-lg font-bold text-white flex items-center">
@@ -329,9 +358,45 @@
                 currentProfile = await CDCIAuth.getUserProfile(session.user.id);
 
                 if (!currentProfile || currentProfile.statut_compte !== 'active') {
-                    alert("Votre compte est actuellement en attente de validation ou suspendu.");
-                    await CDCIAuth.signOut();
-                    return;
+                    if (currentProfile && (currentProfile.statut_compte === 'pending_verification' || currentProfile.statut_compte === 'pending')) {
+                        try {
+                            await supabaseClient
+                                .from('membership_applications')
+                                .update({ status: 'PENDING' })
+                                .eq('user_id', session.user.id)
+                                .eq('status', 'PENDING_EMAIL_VERIFICATION');
+                        } catch (err) {
+                            console.error("Erreur maj application status:", err);
+                        }
+
+                        document.body.innerHTML = `
+                            <div class="min-h-screen bg-darkBg text-slate-100 flex items-center justify-center p-4">
+                                <div class="glass-card max-w-lg w-full p-8 rounded-3xl border border-indigo-500/30 text-center space-y-6">
+                                    <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto text-3xl">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                    <h1 class="text-2xl font-black text-white">E-mail Vérifié avec Succès !</h1>
+                                    <p class="text-xs text-slate-300 leading-relaxed">
+                                        Félicitations <strong>${currentProfile.nom_complet}</strong>, votre adresse e-mail a été confirmée via Gmail.<br><br>
+                                        Votre dossier de candidature a été transmis au <strong>Bureau Exécutif du CDCI-UPKAN</strong> pour validation finale. Vous recevrez l'accès complet à l'espace membre dès l'approbation de votre compte par l'administration.
+                                    </p>
+                                    <div class="pt-4 flex flex-col sm:flex-row gap-3">
+                                        <button onclick="window.location.reload()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow">
+                                            <i class="fas fa-sync-alt mr-2"></i>Vérifier le statut
+                                        </button>
+                                        <button onclick="CDCIAuth.signOut()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+                                            Se déconnecter
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        return;
+                    } else {
+                        alert("Votre compte est actuellement en attente de validation ou suspendu.");
+                        await CDCIAuth.signOut();
+                        return;
+                    }
                 }
 
                 // Charger UI Profil
@@ -344,7 +409,11 @@
 
                 // Initialiser le Fil d'Actualités & la Messagerie Realtime
                 loadFeedPosts();
+                await CDCIMessaging.markDeliveredMessages();
+                await updateUnreadBadge();
+                await updateNotificationBadge();
                 initRealtimeMessages();
+                initRealtimeNotifications();
             }, 400);
         });
 
@@ -483,6 +552,9 @@
                 const commentsCount = post.comments ? post.comments.length : 0;
                 const dateStr = new Date(post.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+                const canDelete = (post.author_id === currentProfile.id) || (currentProfile.role === 'admin' || currentProfile.role === 'cell_lead');
+                const formattedContent = CDCINewsfeed.formatMentions(post.content);
+
                 return `
                 <div class="glass-card p-6 rounded-3xl border border-slate-800 space-y-4">
                     <!-- Author header -->
@@ -496,13 +568,20 @@
                                 <span class="text-[10px] text-slate-400">${dateStr}</span>
                             </div>
                         </div>
-                        <button onclick="openReportPostModal('${post.id}')" class="text-slate-500 hover:text-red-400 text-xs" title="Signaler la publication">
-                            <i class="fas fa-flag"></i>
-                        </button>
+                        <div class="flex items-center space-x-2">
+                            ${canDelete ? `
+                                <button onclick="handleDeletePost('${post.id}')" class="text-slate-500 hover:text-red-400 text-xs p-1" title="Supprimer la publication">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            ` : ''}
+                            <button onclick="openReportPostModal('${post.id}')" class="text-slate-500 hover:text-red-400 text-xs p-1" title="Signaler la publication">
+                                <i class="fas fa-flag"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Content -->
-                    <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${post.content}</p>
+                    <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${formattedContent}</p>
 
                     <!-- Image (WebP) -->
                     ${post.image_url ? `<img src="${post.image_url}" class="rounded-2xl w-full max-h-96 object-cover border border-slate-800">` : ''}
@@ -523,7 +602,7 @@
                     <div id="comments-drawer-${post.id}" class="hidden space-y-3 pt-3 border-t border-slate-850">
                         <div id="comments-list-${post.id}" class="space-y-2 text-xs">Chargement...</div>
                         <div class="flex space-x-2">
-                            <input type="text" id="comment-input-${post.id}" placeholder="Écrire un commentaire..." class="flex-grow px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none">
+                            <input type="text" id="comment-input-${post.id}" placeholder="Écrire un commentaire (ex: @pseudo)..." class="flex-grow px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none">
                             <button onclick="handleAddComment('${post.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Envoyer</button>
                         </div>
                     </div>
@@ -549,33 +628,110 @@
             const list = document.getElementById(`comments-list-${postId}`);
             const comments = await CDCINewsfeed.getPostComments(postId);
             if (!comments || comments.length === 0) {
-                list.innerHTML = '<p class="text-slate-500 italic">Aucun commentaire pour l\'instant.</p>';
+                list.innerHTML = '<p class="text-slate-500 italic text-center py-2">Aucun commentaire pour l\'instant.</p>';
                 return;
             }
-            list.innerHTML = comments.map(c => `
-                <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex space-x-2">
-                    <span class="font-bold text-cyan-300">@${c.author?.pseudo || 'membre'}:</span>
-                    <span class="text-slate-200">${c.content}</span>
+
+            const topLevel = comments.filter(c => !c.parent_id);
+            const getReplies = (parentId) => comments.filter(c => c.parent_id === parentId);
+
+            const renderCommentNode = (c, isReply = false) => {
+                const author = c.author || {};
+                const name = author.nom_complet || "Membre";
+                const pseudo = author.pseudo || "membre";
+                const avatar = author.avatar_url;
+                const likesCount = c.likes ? c.likes.length : 0;
+                const isLiked = c.likes ? c.likes.some(l => l.user_id === currentProfile.id) : false;
+                const formattedContent = CDCINewsfeed.formatMentions(c.content);
+                const replies = getReplies(c.id);
+
+                return `
+                <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2 ${isReply ? 'ml-6 mt-2 border-l-2 border-indigo-500/40 pl-3' : ''}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center overflow-hidden">
+                                ${avatar ? `<img src="${avatar}" class="w-full h-full object-cover">` : name.charAt(0).toUpperCase()}
+                            </div>
+                            <span class="font-bold text-white text-xs">${name} <span class="text-[10px] text-cyan-400 font-mono">@${pseudo}</span></span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-[11px]">
+                            <button onclick="toggleCommentLike('${c.id}', '${postId}')" class="flex items-center space-x-1 ${isLiked ? 'text-rose-400 font-bold' : 'text-slate-400 hover:text-white'}">
+                                <i class="${isLiked ? 'fas' : 'far'} fa-heart"></i>
+                                <span>${likesCount}</span>
+                            </button>
+                            <button onclick="showReplyBox('${c.id}', '@${pseudo}')" class="text-cyan-400 hover:underline">Répondre</button>
+                        </div>
+                    </div>
+                    <p class="text-slate-200 text-xs pl-8 whitespace-pre-line">${formattedContent}</p>
+
+                    <!-- Boîte de réponse cachée -->
+                    <div id="reply-box-${c.id}" class="hidden pl-8 pt-2 flex space-x-2">
+                        <input type="text" id="reply-input-${c.id}" placeholder="Répondre à @${pseudo}..." class="flex-grow px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-[11px] focus:outline-none">
+                        <button onclick="handleAddReply('${postId}', '${c.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px]">Envoyer</button>
+                    </div>
+
+                    <!-- Sous-réponses imbriquées -->
+                    ${replies.length > 0 ? `<div class="space-y-2">${replies.map(r => renderCommentNode(r, true)).join('')}</div>` : ''}
                 </div>
-            `).join('');
+                `;
+            };
+
+            list.innerHTML = topLevel.map(c => renderCommentNode(c, false)).join('');
+        }
+
+        function showReplyBox(commentId, mentionPseudo) {
+            const box = document.getElementById(`reply-box-${commentId}`);
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                const input = document.getElementById(`reply-input-${commentId}`);
+                input.value = mentionPseudo + ' ';
+                input.focus();
+            }
+        }
+
+        async function toggleCommentLike(commentId, postId) {
+            await CDCINewsfeed.toggleCommentLike(commentId);
+            loadComments(postId);
         }
 
         async function handleAddComment(postId) {
             const input = document.getElementById(`comment-input-${postId}`);
             const val = input.value;
             if (!val) return;
-            await CDCINewsfeed.addPostComment(postId, val);
+            await CDCINewsfeed.addPostComment(postId, val, null);
             input.value = '';
             loadComments(postId);
         }
 
-        // --- GESTION DE LA MESSAGERIE INSTANTANÉE ---
+        async function handleAddReply(postId, parentCommentId) {
+            const input = document.getElementById(`reply-input-${parentCommentId}`);
+            const val = input.value;
+            if (!val) return;
+            await CDCINewsfeed.addPostComment(postId, val, parentCommentId);
+            input.value = '';
+            loadComments(postId);
+        }
+
+        // --- GESTION DE LA MESSAGERIE INSTANTANÉE & NOTIFICATIONS / SUIVI ---
+        async function updateUnreadBadge() {
+            const count = await CDCIMessaging.getUnreadCount();
+            const badge = document.getElementById('unread-msg-badge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
         function openMessagingModal() {
             document.getElementById('messaging-modal').classList.remove('hidden');
             loadContactsList();
+            updateUnreadBadge();
         }
         function closeMessagingModal() {
             document.getElementById('messaging-modal').classList.add('hidden');
+            updateUnreadBadge();
         }
 
         async function loadContactsList() {
@@ -617,7 +773,9 @@
                 </div>
             `;
             document.getElementById('chat-send-form').classList.remove('hidden');
+            await CDCIMessaging.markConversationAsRead(userId);
             loadConversationMessages();
+            updateUnreadBadge();
         }
 
         async function loadConversationMessages() {
@@ -630,9 +788,27 @@
                 return;
             }
 
+            // Marquer les messages reçus comme lus si affichés
+            if (msgs.some(m => m.receiver_id === currentProfile.id && !m.is_read)) {
+                await CDCIMessaging.markConversationAsRead(activeChatUserId);
+                updateUnreadBadge();
+            }
+
             container.innerHTML = msgs.map(m => {
                 const isMe = m.sender_id === currentProfile.id;
                 const timeStr = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+                let statusHtml = '';
+                if (isMe) {
+                    if (m.is_read || m.status === 'read') {
+                        statusHtml = `<i class="fas fa-check-double text-emerald-400 text-[10px]" title="Lu"></i>`;
+                    } else if (m.status === 'delivered') {
+                        statusHtml = `<i class="fas fa-check-double text-slate-300 text-[10px]" title="Reçu"></i>`;
+                    } else {
+                        statusHtml = `<i class="fas fa-check text-slate-300 text-[10px]" title="Envoyé"></i>`;
+                    }
+                }
+
                 return `
                 <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} space-y-1">
                     <div class="max-w-md p-3 rounded-2xl text-xs ${isMe ? 'bg-gradient-to-r from-indigo-600 to-cyan-600 text-white rounded-br-none' : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-bl-none'} relative group">
@@ -643,7 +819,10 @@
                             </button>
                         ` : ''}
                     </div>
-                    <span class="text-[9px] text-slate-500 font-mono">${timeStr}</span>
+                    <div class="flex items-center space-x-1.5 text-[9px] text-slate-500 font-mono">
+                        <span>${timeStr}</span>
+                        ${statusHtml}
+                    </div>
                 </div>
                 `;
             }).join('');
@@ -666,18 +845,25 @@
 
         function initRealtimeMessages() {
             if (!currentProfile) return;
-            realtimeSubscription = CDCIMessaging.subscribeToMessages(currentProfile.id, (newMsg) => {
-                // Si la fenêtre de chat avec ce membre est ouverte
-                if (activeChatUserId && (newMsg.sender_id === activeChatUserId)) {
-                    loadConversationMessages();
-                } else {
-                    // Incrémenter le macaron de notification non lue
-                    const badge = document.getElementById('unread-msg-badge');
-                    const count = parseInt(badge.textContent || '0') + 1;
-                    badge.textContent = count;
-                    badge.classList.remove('hidden');
+            realtimeSubscription = CDCIMessaging.subscribeToMessages(
+                currentProfile.id,
+                async (newMsg) => {
+                    await CDCIMessaging.markDeliveredMessages();
+                    // Si la fenêtre de chat avec ce membre est ouverte
+                    if (activeChatUserId && (newMsg.sender_id === activeChatUserId)) {
+                        loadConversationMessages();
+                        await CDCIMessaging.markConversationAsRead(activeChatUserId);
+                    } else {
+                        updateUnreadBadge();
+                    }
+                },
+                (updatedMsg) => {
+                    // Message mis à jour (statut envoyé -> reçu -> lu)
+                    if (activeChatUserId && (updatedMsg.receiver_id === activeChatUserId || updatedMsg.sender_id === activeChatUserId)) {
+                        loadConversationMessages();
+                    }
                 }
-            });
+            );
         }
 
         // --- SIGNALEMENT DE MESSAGE ---
@@ -712,6 +898,96 @@
             CDCINewsfeed.reportPost(postId, reason).then(() => {
                 alert("Publication signalée à l'administration.");
             }).catch(err => alert("Erreur : " + err.message));
+        }
+
+        async function handleDeletePost(postId) {
+            if (!confirm("Voulez-vous vraiment supprimer cette publication ?")) return;
+            try {
+                await CDCINewsfeed.deletePost(postId);
+                alert("Publication supprimée avec succès.");
+                loadFeedPosts();
+            } catch (err) {
+                alert("Erreur lors de la suppression : " + err.message);
+            }
+        }
+
+        // --- NOTIFICATIONS EN TEMPS RÉEL ---
+        let notificationsModalOpen = false;
+
+        async function updateNotificationBadge() {
+            const count = await CDCINotifications.getUnreadCount();
+            const badge = document.getElementById('notification-badge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        async function toggleNotificationsModal() {
+            const modal = document.getElementById('notifications-modal');
+            modal.classList.toggle('hidden');
+            notificationsModalOpen = !notificationsModalOpen;
+            if (notificationsModalOpen) {
+                await loadNotifications();
+                await CDCINotifications.markAllAsRead();
+                updateNotificationBadge();
+            }
+        }
+
+        async function loadNotifications() {
+            const container = document.getElementById('notifications-list-container');
+            const notifs = await CDCINotifications.getNotifications();
+            if (!notifs || notifs.length === 0) {
+                container.innerHTML = '<div class="text-center text-slate-500 text-xs py-8">Aucune notification pour le moment.</div>';
+                return;
+            }
+
+            container.innerHTML = notifs.map(n => {
+                const actor = n.actor || {};
+                const name = actor.nom_complet || "Membre";
+                const pseudo = actor.pseudo || "membre";
+                const avatar = actor.avatar_url;
+                const timeStr = new Date(n.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const dateStr = new Date(n.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+                let icon = 'fa-bell text-cyan-400';
+                if (n.type === 'LIKE_POST' || n.type === 'LIKE_COMMENT') icon = 'fa-heart text-rose-400';
+                if (n.type === 'COMMENT' || n.type === 'REPLY') icon = 'fa-comment text-indigo-400';
+                if (n.type === 'TAG') icon = 'fa-at text-emerald-400';
+
+                return `
+                <div class="p-3 hover:bg-slate-900/60 rounded-xl flex items-start space-x-3 transition-colors ${!n.is_read ? 'bg-slate-900/40 border-l-2 border-amber-400' : ''}">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600/30 text-indigo-300 font-bold flex items-center justify-center overflow-hidden flex-shrink-0">
+                        ${avatar ? `<img src="${avatar}" class="w-full h-full object-cover">` : name.charAt(0).toUpperCase()}
+                    </div>
+                    <div class="flex-grow overflow-hidden">
+                        <p class="text-xs text-slate-200">
+                            <strong class="text-white">${name}</strong> (@${pseudo}) ${n.content}
+                        </p>
+                        <span class="text-[10px] text-slate-500 font-mono mt-0.5 block">${dateStr} à ${timeStr}</span>
+                    </div>
+                    <i class="fas ${icon} text-xs mt-1"></i>
+                </div>
+                `;
+            }).join('');
+        }
+
+        async function markAllNotificationsAsRead() {
+            await CDCINotifications.markAllAsRead();
+            await updateNotificationBadge();
+            loadNotifications();
+        }
+
+        function initRealtimeNotifications() {
+            if (!currentProfile) return;
+            CDCINotifications.subscribeToNotifications(currentProfile.id, (newNotif) => {
+                updateNotificationBadge();
+                if (notificationsModalOpen) {
+                    loadNotifications();
+                }
+            });
         }
     </script>
 </body>
