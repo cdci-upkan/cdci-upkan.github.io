@@ -623,7 +623,7 @@
                     <div id="comments-drawer-${post.id}" class="hidden space-y-3 pt-3 border-t border-slate-850">
                         <div id="comments-list-${post.id}" class="space-y-2 text-xs">Chargement...</div>
                         <div class="flex space-x-2">
-                            <input type="text" id="comment-input-${post.id}" placeholder="Écrire un commentaire (ex: @pseudo)..." class="flex-grow px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none">
+                            <input type="text" id="comment-input-${post.id}" onkeydown="if(event.key==='Enter') handleAddComment('${post.id}')" placeholder="Écrire un commentaire (ex: @pseudo)..." class="flex-grow px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none">
                             <button onclick="handleAddComment('${post.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Envoyer</button>
                         </div>
                     </div>
@@ -687,7 +687,7 @@
 
                     <!-- Boîte de réponse cachée -->
                     <div id="reply-box-${c.id}" class="hidden pl-8 pt-2 flex space-x-2">
-                        <input type="text" id="reply-input-${c.id}" placeholder="Répondre à @${pseudo}..." class="flex-grow px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-[11px] focus:outline-none">
+                        <input type="text" id="reply-input-${c.id}" onkeydown="if(event.key==='Enter') handleAddReply('${postId}', '${c.id}')" placeholder="Répondre à @${pseudo}..." class="flex-grow px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-[11px] focus:outline-none">
                         <button onclick="handleAddReply('${postId}', '${c.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px]">Envoyer</button>
                     </div>
 
@@ -719,18 +719,26 @@
             const input = document.getElementById(`comment-input-${postId}`);
             const val = input.value;
             if (!val) return;
-            await CDCINewsfeed.addPostComment(postId, val, null);
-            input.value = '';
-            loadComments(postId);
+            try {
+                await CDCINewsfeed.addPostComment(postId, val, null);
+                input.value = '';
+                loadComments(postId);
+            } catch (err) {
+                alert("Erreur lors de l'envoi du commentaire : " + err.message);
+            }
         }
 
         async function handleAddReply(postId, parentCommentId) {
             const input = document.getElementById(`reply-input-${parentCommentId}`);
             const val = input.value;
             if (!val) return;
-            await CDCINewsfeed.addPostComment(postId, val, parentCommentId);
-            input.value = '';
-            loadComments(postId);
+            try {
+                await CDCINewsfeed.addPostComment(postId, val, parentCommentId);
+                input.value = '';
+                loadComments(postId);
+            } catch (err) {
+                alert("Erreur lors de l'envoi de la réponse : " + err.message);
+            }
         }
 
         // --- GESTION DE LA MESSAGERIE INSTANTANÉE & NOTIFICATIONS / SUIVI ---
