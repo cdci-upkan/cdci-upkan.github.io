@@ -549,20 +549,6 @@ const CDCINewsfeed = {
                 });
             }
         }
-    }
-
-        const { data: existing } = await supabaseClient
-            .from('feed_comment_likes')
-            .select('id')
-            .eq('comment_id', commentId)
-            .eq('user_id', userId)
-            .single();
-
-        if (existing) {
-            await supabaseClient.from('feed_comment_likes').delete().eq('id', existing.id);
-        } else {
-            await supabaseClient.from('feed_comment_likes').insert([{ comment_id: commentId, user_id: userId }]);
-        }
     },
 
     async reportPost(postId, reason) {
