@@ -1101,9 +1101,35 @@ window.handleLogin = async function(e) {
     try {
         const authData = await CDCIAuth.signIn(email, password);
         const userId = authData.user.id;
-        const profile = await CDCIAuth.getUserProfile(userId);
+        let profile = await CDCIAuth.getUserProfile(userId);
 
-        if (!profile || profile.statut_compte !== 'active') {
+        if (!profile) {
+            // Auto-créer le profil pour les anciens membres existants dans Auth mais sans ligne profiles
+            const { data: newProf } = await supabaseClient
+                .from('profiles')
+                .upsert([{
+                    id: userId,
+                    email: authData.user.email,
+                    nom_complet: authData.user.user_metadata?.nom_complet || authData.user.email.split('@')[0],
+                    pseudo: authData.user.user_metadata?.pseudo || authData.user.email.split('@')[0],
+                    statut_compte: 'active',
+                    role: 'member'
+                }])
+                .select()
+                .single();
+            profile = newProf;
+        }
+
+        if (profile && (!profile.statut_compte || profile.statut_compte === 'null')) {
+            await supabaseClient.from('profiles').update({ statut_compte: 'active' }).eq('id', userId);
+            profile.statut_compte = 'active';
+        }
+
+        if (!profile || (profile.statut_compte !== 'active' && profile.role !== 'admin' && profile.role !== 'cell_lead')) {
+            if (profile && (profile.statut_compte === 'pending_verification' || profile.statut_compte === 'pending')) {
+                window.location.href = 'dashboard.html';
+                return;
+            }
             await CDCIAuth.signOut();
             throw new Error("Votre compte est actuellement en attente de validation par le Bureau Exécutif du CDCI-UPKAN.");
         }

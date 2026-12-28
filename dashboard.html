@@ -357,7 +357,28 @@
 
                 currentProfile = await CDCIAuth.getUserProfile(session.user.id);
 
-                if (!currentProfile || currentProfile.statut_compte !== 'active') {
+                if (!currentProfile) {
+                    const { data: newProf } = await supabaseClient
+                        .from('profiles')
+                        .upsert([{
+                            id: session.user.id,
+                            email: session.user.email,
+                            nom_complet: session.user.user_metadata?.nom_complet || session.user.email.split('@')[0],
+                            pseudo: session.user.user_metadata?.pseudo || session.user.email.split('@')[0],
+                            statut_compte: 'active',
+                            role: 'member'
+                        }])
+                        .select()
+                        .single();
+                    currentProfile = newProf;
+                }
+
+                if (currentProfile && (!currentProfile.statut_compte || currentProfile.statut_compte === 'null')) {
+                    await supabaseClient.from('profiles').update({ statut_compte: 'active' }).eq('id', session.user.id);
+                    currentProfile.statut_compte = 'active';
+                }
+
+                if (!currentProfile || (currentProfile.statut_compte !== 'active' && currentProfile.role !== 'admin' && currentProfile.role !== 'cell_lead')) {
                     if (currentProfile && (currentProfile.statut_compte === 'pending_verification' || currentProfile.statut_compte === 'pending')) {
                         try {
                             await supabaseClient
