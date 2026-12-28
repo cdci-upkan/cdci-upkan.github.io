@@ -235,22 +235,50 @@ ALTER TABLE public.feed_comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feed_comment_likes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feed_reports ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Lecture posts" ON public.feed_posts;
 CREATE POLICY "Lecture posts" ON public.feed_posts FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Creation post auth" ON public.feed_posts;
 CREATE POLICY "Creation post auth" ON public.feed_posts FOR INSERT WITH CHECK (auth.uid() = author_id);
+
+DROP POLICY IF EXISTS "Suppression propre post ou admin" ON public.feed_posts;
 CREATE POLICY "Suppression propre post ou admin" ON public.feed_posts FOR DELETE USING (auth.uid() = author_id OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
 
+DROP POLICY IF EXISTS "Lecture likes" ON public.feed_likes;
 CREATE POLICY "Lecture likes" ON public.feed_likes FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Gestion propre like" ON public.feed_likes;
 CREATE POLICY "Gestion propre like" ON public.feed_likes FOR ALL USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Lecture comments" ON public.feed_comments;
 CREATE POLICY "Lecture comments" ON public.feed_comments FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Creation comment auth" ON public.feed_comments;
 CREATE POLICY "Creation comment auth" ON public.feed_comments FOR INSERT WITH CHECK (auth.uid() = author_id);
+
+DROP POLICY IF EXISTS "Suppression propre comment ou admin" ON public.feed_comments;
 CREATE POLICY "Suppression propre comment ou admin" ON public.feed_comments FOR DELETE USING (auth.uid() = author_id OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
 
+DROP POLICY IF EXISTS "Lecture comment likes" ON public.feed_comment_likes;
 CREATE POLICY "Lecture comment likes" ON public.feed_comment_likes FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Gestion propre comment like" ON public.feed_comment_likes;
 CREATE POLICY "Gestion propre comment like" ON public.feed_comment_likes FOR ALL USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Signalement post" ON public.feed_reports;
 CREATE POLICY "Signalement post" ON public.feed_reports FOR INSERT WITH CHECK (auth.uid() = reporter_id);
+
+DROP POLICY IF EXISTS "Lecture admin feed reports" ON public.feed_reports;
 CREATE POLICY "Lecture admin feed reports" ON public.feed_reports FOR SELECT USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead')));
+
+DROP POLICY IF EXISTS "Voir ses propres notifications" ON public.notifications;
+CREATE POLICY "Voir ses propres notifications" ON public.notifications FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Creer notification" ON public.notifications;
+CREATE POLICY "Creer notification" ON public.notifications FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Mettre a jour lecture notification" ON public.notifications;
+CREATE POLICY "Mettre a jour lecture notification" ON public.notifications FOR UPDATE USING (auth.uid() = user_id);
 
 -- 7. NOTIFICATIONS EN TEMPS RÉEL
 CREATE TABLE IF NOT EXISTS public.notifications (
