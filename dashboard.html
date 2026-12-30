@@ -202,15 +202,21 @@
                     </div>
                 </div>
 
-                <!-- Pseudo & Téléphone -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Nom Complet, Pseudo & Téléphone -->
+                <div class="space-y-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Pseudo Public</label>
-                        <input type="text" id="edit-pseudo" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Nom Complet</label>
+                        <input type="text" id="edit-fullname" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">N° Téléphone / WhatsApp</label>
-                        <input type="tel" id="edit-phone" placeholder="Ex. +243..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Pseudo Public</label>
+                            <input type="text" id="edit-pseudo" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 uppercase mb-1">N° Téléphone / WhatsApp</label>
+                            <input type="tel" id="edit-phone" placeholder="Ex. +243..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500">
+                        </div>
                     </div>
                 </div>
 
@@ -448,6 +454,7 @@
             document.getElementById('user-fullname').textContent = name;
             document.getElementById('user-pseudo-badge').textContent = "@" + pseudo;
             document.getElementById('user-email-display').textContent = email + (phone ? ` • ${phone}` : "");
+            document.getElementById('edit-fullname').value = name;
             document.getElementById('edit-pseudo').value = pseudo;
             if (document.getElementById('edit-phone')) {
                 document.getElementById('edit-phone').value = phone;
@@ -490,10 +497,12 @@
 
         async function handleUpdateProfile(e) {
             e.preventDefault();
+            const newFullname = document.getElementById('edit-fullname').value;
             const newPseudo = document.getElementById('edit-pseudo').value;
             const newPhone = document.getElementById('edit-phone') ? document.getElementById('edit-phone').value : '';
             try {
                 const updated = await CDCIAuth.updateProfileInfo({
+                    nom_complet: newFullname,
                     pseudo: newPseudo,
                     telephone: newPhone,
                     avatar_url: selectedAvatarBase64 || currentProfile.avatar_url

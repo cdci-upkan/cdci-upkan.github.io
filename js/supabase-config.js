@@ -91,17 +91,20 @@ const CDCIAuth = {
         window.location.href = 'index.html';
     },
 
-    async updateProfileInfo({ pseudo, avatar_url, telephone }) {
+    async updateProfileInfo({ pseudo, avatar_url, telephone, nom_complet }) {
         if (!supabaseClient) throw new Error("Supabase non initialisé");
         const session = await this.getSession();
         if (!session) throw new Error("Non connecté");
 
+        const currentProf = await this.getUserProfile(session.user.id);
+
         const updates = {
-            id: session.user.id
+            id: session.user.id,
+            nom_complet: nom_complet || currentProf?.nom_complet || session.user.user_metadata?.nom_complet || session.user.email.split('@')[0],
+            pseudo: pseudo !== undefined ? pseudo : (currentProf?.pseudo || session.user.email.split('@')[0]),
+            avatar_url: avatar_url !== undefined ? avatar_url : currentProf?.avatar_url,
+            telephone: telephone !== undefined ? telephone : currentProf?.telephone
         };
-        if (pseudo !== undefined) updates.pseudo = pseudo;
-        if (avatar_url !== undefined) updates.avatar_url = avatar_url;
-        if (telephone !== undefined) updates.telephone = telephone;
 
         // Utilisation de upsert pour créer le profil s'il n'existe pas encore
         const { data, error } = await supabaseClient
