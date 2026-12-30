@@ -782,17 +782,65 @@
                 return;
             }
 
-            container.innerHTML = filtered.map(m => `
+            // Récupérer tous les messages pour trier par dernière interaction et derniers messages reçus
+            let allMessages = [];
+            try {
+                const { data } = await supabaseClient
+                    .from('messages')
+                    .select('*')
+                    .or(`sender_id.eq.${currentProfile.id},receiver_id.eq.${currentProfile.id}`)
+                    .order('created_at', { ascending: false });
+                allMessages = data || [];
+            } catch (e) {
+                console.error('Erreur chargement messages pour tri:', e);
+            }
+
+            const contactsWithMeta = filtered.map(m => {
+                const convoMsgs = allMessages.filter(msg => msg.sender_id === m.id || msg.receiver_id === m.id);
+                const lastMsg = convoMsgs.length > 0 ? convoMsgs[0] : null;
+                const lastTime = lastMsg ? new Date(lastMsg.created_at).getTime() : 0;
+                const unread = convoMsgs.filter(msg => msg.sender_id === m.id && msg.receiver_id === currentProfile.id && !msg.is_read).length;
+
+                return {
+                    ...m,
+                    lastMsg,
+                    lastTime,
+                    unread
+                };
+            });
+
+            // Trier : 1. Messages non lus d'abord, 2. Plus récents en haut, 3. Ordre alphabétique
+            contactsWithMeta.sort((a, b) => {
+                if (b.unread !== a.unread) {
+                    return b.unread - a.unread;
+                }
+                if (b.lastTime !== a.lastTime) {
+                    return b.lastTime - a.lastTime;
+                }
+                return a.nom_complet.localeCompare(b.nom_complet);
+            });
+
+            container.innerHTML = contactsWithMeta.map(m => {
+                const snippet = m.lastMsg ? (m.lastMsg.sender_id === currentProfile.id ? 'Vous: ' : '') + m.lastMsg.content : 'Commencer une discussion...';
+                const timeStr = m.lastMsg ? new Date(m.lastMsg.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+                return `
                 <div onclick="selectChatContact('${m.id}', '${m.nom_complet.replace(/'/g, "\\'")}', '${m.pseudo}')" class="p-4 hover:bg-slate-800/60 cursor-pointer flex items-center space-x-3 transition-colors ${activeChatUserId === m.id ? 'bg-slate-800/80 border-l-4 border-cyan-400' : ''}">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600/30 text-indigo-300 font-bold flex items-center justify-center overflow-hidden">
-                        ${m.avatar_url ? `<img src="${m.avatar_url}" class="w-full h-full object-cover">` : m.nom_complet.charAt(0).toUpperCase()}
+                    <div class="relative flex-shrink-0">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-600/30 text-indigo-300 font-bold flex items-center justify-center overflow-hidden">
+                            ${m.avatar_url ? `<img src="${m.avatar_url}" class="w-full h-full object-cover">` : m.nom_complet.charAt(0).toUpperCase()}
+                        </div>
+                        ${m.unread > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">${m.unread}</span>` : ''}
                     </div>
-                    <div class="overflow-hidden">
-                        <h4 class="text-xs font-bold text-white truncate">${m.nom_complet}</h4>
-                        <span class="text-[10px] text-cyan-400 font-mono">@${m.pseudo}</span>
+                    <div class="overflow-hidden flex-grow">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-white truncate">${m.nom_complet}</h4>
+                            <span class="text-[9px] text-slate-500 font-mono">${timeStr}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${snippet}</p>
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         async function selectChatContact(userId, name, pseudo) {
