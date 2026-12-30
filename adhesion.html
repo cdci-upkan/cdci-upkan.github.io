@@ -238,10 +238,10 @@
 
                     if (profileError) throw profileError;
 
-                    // 3. Insertion ou mise à jour de la candidature d'adhésion
+                    // 3. Insertion de la candidature d'adhésion
                     const { error: appError } = await supabaseClient
                         .from('membership_applications')
-                        .upsert([
+                        .insert([
                             {
                                 user_id: userId,
                                 nom_complet: nom_complet,
@@ -254,7 +254,7 @@
                                 motivation: motivation,
                                 status: 'PENDING_EMAIL_VERIFICATION'
                             }
-                        ], { onConflict: 'user_id' });
+                        ]);
 
                     if (appError) throw appError;
                 }
