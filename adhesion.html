@@ -204,21 +204,26 @@
             }
 
             try {
-                // 0. Vérification préalable en base (matricule ou e-mail déjà existants)
-                const { data: existingProfiles } = await supabaseClient
+                // 0. Vérification préalable en base (e-mail et matricule si étudiant)
+                const isHonorary = (document.getElementById('app-category').value === 'HONNEUR');
+
+                const { data: existingEmail } = await supabaseClient
                     .from('profiles')
-                    .select('matricule_upkan, email')
-                    .or(`matricule_upkan.eq.${matricule},email.eq.${email}`);
+                    .select('email')
+                    .eq('email', email);
 
-                if (existingProfiles && existingProfiles.length > 0) {
-                    const matchMatricule = existingProfiles.some(p => p.matricule_upkan === matricule && matricule !== 'CORPS_ACADEMIQUE');
-                    const matchEmail = existingProfiles.some(p => p.email === email);
+                if (existingEmail && existingEmail.length > 0) {
+                    throw new Error("Cette adresse e-mail est déjà associée à un compte existant.");
+                }
 
-                    if (matchMatricule) {
+                if (!isHonorary && matricule) {
+                    const { data: existingMatricule } = await supabaseClient
+                        .from('profiles')
+                        .select('matricule_upkan')
+                        .eq('matricule_upkan', matricule);
+
+                    if (existingMatricule && existingMatricule.length > 0) {
                         throw new Error("Ce numéro de matricule UPKAN est déjà enregistré par un autre membre.");
-                    }
-                    if (matchEmail) {
-                        throw new Error("Cette adresse e-mail est déjà associée à un compte existant.");
                     }
                 }
 
