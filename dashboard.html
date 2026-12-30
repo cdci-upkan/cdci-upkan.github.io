@@ -924,6 +924,7 @@
                 await CDCIMessaging.sendMessage(activeChatUserId, text);
                 input.value = '';
                 loadConversationMessages();
+                loadContactsList();
             } catch (err) {
                 alert("Erreur d'envoi : " + err.message);
             }
@@ -942,12 +943,14 @@
                     } else {
                         updateUnreadBadge();
                     }
+                    loadContactsList();
                 },
                 (updatedMsg) => {
                     // Message mis à jour (statut envoyé -> reçu -> lu)
                     if (activeChatUserId && (updatedMsg.receiver_id === activeChatUserId || updatedMsg.sender_id === activeChatUserId)) {
                         loadConversationMessages();
                     }
+                    loadContactsList();
                 }
             );
         }
