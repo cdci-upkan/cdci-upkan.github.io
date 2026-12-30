@@ -91,22 +91,26 @@ const CDCIAuth = {
         window.location.href = 'index.html';
     },
 
-    async updateProfileInfo({ pseudo, avatar_url, telephone, nom_complet }) {
+    async updateProfileInfo({ pseudo, avatar_url, telephone, nom_complet, email, promotion, matricule_upkan }) {
         if (!supabaseClient) throw new Error("Supabase non initialisé");
         const session = await this.getSession();
         if (!session) throw new Error("Non connecté");
 
         const currentProf = await this.getUserProfile(session.user.id);
-        const fallbackName = session.user.user_metadata?.nom_complet || session.user.email.split('@')[0];
-        const finalNomComplet = (nom_complet && typeof nom_complet === 'string' && nom_complet.trim() !== '') ? nom_complet : (currentProf?.nom_complet || fallbackName);
-        const finalPseudo = (pseudo && typeof pseudo === 'string' && pseudo.trim() !== '') ? pseudo : (currentProf?.pseudo || fallbackName);
+        const userEmail = session.user.email;
+        const fallbackName = session.user.user_metadata?.nom_complet || userEmail.split('@')[0];
 
         const updates = {
             id: session.user.id,
-            nom_complet: finalNomComplet,
-            pseudo: finalPseudo,
+            email: (email && typeof email === 'string' && email.trim() !== '') ? email : (currentProf?.email || userEmail),
+            nom_complet: (nom_complet && typeof nom_complet === 'string' && nom_complet.trim() !== '') ? nom_complet : (currentProf?.nom_complet || fallbackName),
+            pseudo: (pseudo && typeof pseudo === 'string' && pseudo.trim() !== '') ? pseudo : (currentProf?.pseudo || fallbackName),
             avatar_url: avatar_url !== undefined ? avatar_url : (currentProf?.avatar_url || null),
-            telephone: telephone !== undefined ? telephone : (currentProf?.telephone || null)
+            telephone: telephone !== undefined ? telephone : (currentProf?.telephone || null),
+            promotion: promotion !== undefined ? promotion : (currentProf?.promotion || ''),
+            matricule_upkan: matricule_upkan !== undefined ? matricule_upkan : (currentProf?.matricule_upkan || ''),
+            role: currentProf?.role || 'member',
+            statut_compte: currentProf?.statut_compte || 'active'
         };
 
         // Utilisation de upsert pour créer le profil s'il n'existe pas encore
