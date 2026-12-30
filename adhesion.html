@@ -219,10 +219,10 @@
                 const userId = authData.user ? authData.user.id : null;
 
                 if (userId) {
-                    // 2. Création du profil initial
+                    // 2. Création ou mise à jour du profil initial
                     const { error: profileError } = await supabaseClient
                         .from('profiles')
-                        .insert([
+                        .upsert([
                             {
                                 id: userId,
                                 matricule_upkan: matricule,
@@ -236,12 +236,12 @@
                             }
                         ]);
 
-                    if (profileError && !profileError.message.includes('duplicate key')) throw profileError;
+                    if (profileError) throw profileError;
 
-                    // 3. Insertion de la candidature d'adhésion
+                    // 3. Insertion ou mise à jour de la candidature d'adhésion
                     const { error: appError } = await supabaseClient
                         .from('membership_applications')
-                        .insert([
+                        .upsert([
                             {
                                 user_id: userId,
                                 nom_complet: nom_complet,
@@ -254,7 +254,7 @@
                                 motivation: motivation,
                                 status: 'PENDING_EMAIL_VERIFICATION'
                             }
-                        ]);
+                        ], { onConflict: 'user_id' });
 
                     if (appError) throw appError;
                 }
