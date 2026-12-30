@@ -97,13 +97,16 @@ const CDCIAuth = {
         if (!session) throw new Error("Non connecté");
 
         const currentProf = await this.getUserProfile(session.user.id);
+        const fallbackName = session.user.user_metadata?.nom_complet || session.user.email.split('@')[0];
+        const finalNomComplet = (nom_complet && typeof nom_complet === 'string' && nom_complet.trim() !== '') ? nom_complet : (currentProf?.nom_complet || fallbackName);
+        const finalPseudo = (pseudo && typeof pseudo === 'string' && pseudo.trim() !== '') ? pseudo : (currentProf?.pseudo || fallbackName);
 
         const updates = {
             id: session.user.id,
-            nom_complet: nom_complet || currentProf?.nom_complet || session.user.user_metadata?.nom_complet || session.user.email.split('@')[0],
-            pseudo: pseudo !== undefined ? pseudo : (currentProf?.pseudo || session.user.email.split('@')[0]),
-            avatar_url: avatar_url !== undefined ? avatar_url : currentProf?.avatar_url,
-            telephone: telephone !== undefined ? telephone : currentProf?.telephone
+            nom_complet: finalNomComplet,
+            pseudo: finalPseudo,
+            avatar_url: avatar_url !== undefined ? avatar_url : (currentProf?.avatar_url || null),
+            telephone: telephone !== undefined ? telephone : (currentProf?.telephone || null)
         };
 
         // Utilisation de upsert pour créer le profil s'il n'existe pas encore
