@@ -204,6 +204,24 @@
             }
 
             try {
+                // 0. Vérification préalable en base (matricule ou e-mail déjà existants)
+                const { data: existingProfiles } = await supabaseClient
+                    .from('profiles')
+                    .select('matricule_upkan, email')
+                    .or(`matricule_upkan.eq.${matricule},email.eq.${email}`);
+
+                if (existingProfiles && existingProfiles.length > 0) {
+                    const matchMatricule = existingProfiles.some(p => p.matricule_upkan === matricule && matricule !== 'CORPS_ACADEMIQUE');
+                    const matchEmail = existingProfiles.some(p => p.email === email);
+
+                    if (matchMatricule) {
+                        throw new Error("Ce numéro de matricule UPKAN est déjà enregistré par un autre membre.");
+                    }
+                    if (matchEmail) {
+                        throw new Error("Cette adresse e-mail est déjà associée à un compte existant.");
+                    }
+                }
+
                 // 1. Inscription Supabase Auth avec email verification (anti-robot)
                 const { data: authData, error: authError } = await supabaseClient.auth.signUp({
                     email,
@@ -234,7 +252,7 @@
                                 statut_compte: 'pending_verification',
                                 role: 'member'
                             }
-                        ]);
+                        ], { onConflict: 'id' });
 
                     if (profileError) throw profileError;
 
@@ -264,7 +282,15 @@
                 window.location.href = 'index.html';
             } catch (err) {
                 console.error("Erreur lors de l'adhésion :", err);
-                alert("Erreur lors de l'inscription : " + (err.message || JSON.stringify(err)));
+                let userMsg = err.message || JSON.stringify(err);
+                if (userMsg.includes('matricule_upkan') || userMsg.includes('unique constraint') || userMsg.includes('duplicate key')) {
+                    userMsg = "Ce numéro de matricule UPKAN ou cet e-mail est déjà enregistré dans le système.";
+                } else if (userMsg.includes('email') || userMsg.includes('already registered') || userMsg.includes('User already registered')) {
+                    userMsg = "Cette adresse e-mail est déjà associée à un compte existant.";
+                } else if (userMsg.includes('pseudo')) {
+                    userMsg = "Ce pseudo est déjà utilisé par un autre membre.";
+                }
+                alert("Erreur lors de l'inscription : " + userMsg);
             }
         }
     </script>
