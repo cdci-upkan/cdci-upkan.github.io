@@ -207,7 +207,9 @@ const CDCIMessaging = {
             .insert([{
                 sender_id: currentUserId,
                 receiver_id: receiverId,
-                content: content
+                content: content,
+                status: 'sent',
+                is_read: false
             }])
             .select()
             .single();
