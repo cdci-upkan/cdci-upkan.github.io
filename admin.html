@@ -45,6 +45,9 @@
             <button id="tab-btn-reports" onclick="switchAdminTab('reports')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
                 <i class="fas fa-exclamation-triangle text-amber-400 mr-2"></i>Boîte de Signalements & Abus
             </button>
+            <button id="tab-btn-library" onclick="switchAdminTab('library')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+                <i class="fas fa-book text-cyan-400 mr-2"></i>Modération Bibliothèque & Commandes
+            </button>
             <button id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
                 <i class="fas fa-tags text-emerald-400 mr-2"></i>Menu Services & Tarifs Prestations
             </button>
@@ -207,6 +210,35 @@
         </div>
 
         <!-- ============================================================================ -->
+        <!-- SECTION 4 : MODÉRATION BIBLIOTHÈQUE & COMMANDES -->
+        <!-- ============================================================================ -->
+        <div id="tab-content-library" class="hidden space-y-8">
+            <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-book-reader text-cyan-400 mr-2"></i>Soumissions de Mémoires & Articles en Attente
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Examinez les documents soumis par les étudiants et approuvez-les pour publication publique.</p>
+                </div>
+                <div id="library-submissions-container" class="space-y-4">
+                    <div class="text-center py-8 text-slate-400 text-xs">Chargement...</div>
+                </div>
+            </div>
+
+            <div class="glass-card p-8 rounded-3xl border border-indigo-500/20 space-y-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-shopping-cart text-amber-400 mr-2"></i>Commandes d'Ouvrages (Demandes d'Accès Complet)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Membres souhaitant acquérir l'exemplaire complet après versement des droits.</p>
+                </div>
+                <div id="library-orders-container" class="space-y-4">
+                    <div class="text-center py-8 text-slate-400 text-xs">Chargement...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================================ -->
         <!-- SECTION 3 : ÉDITEUR DU MENU SERVICES & TARIFS PRESTATIONS -->
         <!-- ============================================================================ -->
         <div id="tab-content-settings" class="hidden glass-card p-8 rounded-3xl border border-emerald-500/30 space-y-6">
@@ -263,13 +295,21 @@
 
         // --- NAVIGATION ONGLET ADMIN ---
         function switchAdminTab(tabName) {
-            ['apps', 'reports', 'settings'].forEach(t => {
-                document.getElementById(`tab-content-${t}`).classList.add('hidden');
-                document.getElementById(`tab-btn-${t}`).className = "px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700";
+            ['apps', 'reports', 'settings', 'library'].forEach(t => {
+                const content = document.getElementById(`tab-content-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!content || !btn) return;
+                content.classList.add('hidden');
+                btn.className = "px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700";
             });
 
             document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
             document.getElementById(`tab-btn-${tabName}`).className = "px-5 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-lg";
+
+            if (tabName === 'apps') loadApplications();
+            if (tabName === 'reports') { loadMessageReports(); loadFeedReports(); }
+            if (tabName === 'settings') loadTarifsSettings();
+            if (tabName === 'library') loadLibraryModeration();
         }
 
         // --- 1. GESTION DES CANDIDATURES (FILE D'ATTENTE & HISTORIQUE TRAITÉ) ---
@@ -573,6 +613,74 @@
                 alert("Grille tarifaire et menu des prestations enregistrés avec succès !");
             } catch (err) {
                 alert("Erreur enregistrement : " + err.message);
+            }
+        }
+
+        // --- 4. MODÉRATION BIBLIOTHÈQUE & COMMANDES D'OUVRAGES ---
+        async function loadLibraryModeration() {
+            const subContainer = document.getElementById('library-submissions-container');
+            const ordContainer = document.getElementById('library-orders-container');
+
+            const subs = await CDCIAdmin.getPendingLibrarySubmissions();
+            if (!subs || subs.length === 0) {
+                subContainer.innerHTML = '<div class="p-4 rounded-xl bg-slate-900 text-center text-slate-400 text-xs">Aucune soumission en attente.</div>';
+            } else {
+                subContainer.innerHTML = subs.map(s => `
+                    <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 text-[10px] font-bold uppercase">${s.category} • ${s.promotion}</span>
+                            <h4 class="text-sm font-bold text-white">${s.title}</h4>
+                            <p class="text-xs text-cyan-400">Par ${s.author_name}</p>
+                            <p class="text-xs text-slate-300 max-w-xl">${s.abstract}</p>
+                        </div>
+                        <div class="flex items-center space-x-2 flex-shrink-0">
+                            <a href="${s.pdf_url}" target="_blank" class="px-3 py-2 rounded-xl bg-slate-800 text-cyan-300 text-xs font-semibold">
+                                <i class="fas fa-eye mr-1"></i>PDF
+                            </a>
+                            <button onclick="approveLibraryPub('${s.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Approuver</button>
+                            <button onclick="rejectLibraryPub('${s.id}')" class="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Rejeter</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const orders = await CDCIAdmin.getLibraryOrders();
+            if (!orders || orders.length === 0) {
+                ordContainer.innerHTML = '<div class="p-4 rounded-xl bg-slate-900 text-center text-slate-400 text-xs">Aucune commande en attente.</div>';
+            } else {
+                ordContainer.innerHTML = orders.map(o => `
+                    <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <h4 class="text-sm font-bold text-white">Ouvrage : ${o.publication?.title || 'Ouvrage'}</h4>
+                            <p class="text-xs text-slate-300">Commandé par : <strong class="text-white">${o.user?.nom_complet}</strong> (@${o.user?.pseudo}, ${o.user?.email})</p>
+                        </div>
+                        <button onclick="fulfillOrder('${o.id}', '${o.user?.id}', '${(o.publication?.title || '').replace(/'/g, "\\'")}', '${o.publication?.pdf_url}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white text-xs font-bold shadow flex-shrink-0">
+                            <i class="fas fa-paper-plane mr-1"></i>Transmettre le lien (Messagerie)
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function approveLibraryPub(id) {
+            await CDCIAdmin.approveLibraryPublication(id);
+            alert("Ouvrage approuvé et publié dans la bibliothèque !");
+            loadLibraryModeration();
+        }
+        async function rejectLibraryPub(id) {
+            await CDCIAdmin.rejectLibraryPublication(id);
+            alert("Soumission rejetée.");
+            loadLibraryModeration();
+        }
+        async function fulfillOrder(orderId, userId, title, pdfUrl) {
+            if (!confirm(`Transmettre le lien sécurisé de l'ouvrage "${title}" à cet utilisateur via sa messagerie interne ?`)) return;
+            try {
+                await CDCIMessaging.sendMessage(userId, `📚 Bonjour ! Suite à votre commande de l'ouvrage "${title}", voici le lien sécurisé de téléchargement complet : \n\n${pdfUrl}\n\nMerci de respecter les droits d'auteur et la propriété intellectuelle du CDCI-UPKAN.`);
+                await CDCIAdmin.fulfillLibraryOrder(orderId);
+                alert("Lien sécurisé transmis avec succès dans la messagerie du membre !");
+                loadLibraryModeration();
+            } catch (err) {
+                alert("Erreur transmission : " + err.message);
             }
         }
     </script>

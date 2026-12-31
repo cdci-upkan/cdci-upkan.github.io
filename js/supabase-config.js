@@ -818,6 +818,69 @@ const CDCIAdmin = {
         }
     },
 
+    async getPendingLibrarySubmissions() {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('academic_library')
+                .select('*')
+                .eq('status', 'PENDING')
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getPendingLibrarySubmissions:', e);
+            return [];
+        }
+    },
+
+    async approveLibraryPublication(pubId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const { error } = await supabaseClient
+            .from('academic_library')
+            .update({ status: 'APPROVED' })
+            .eq('id', pubId);
+        if (error) throw error;
+    },
+
+    async rejectLibraryPublication(pubId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const { error } = await supabaseClient
+            .from('academic_library')
+            .update({ status: 'REJECTED' })
+            .eq('id', pubId);
+        if (error) throw error;
+    },
+
+    async getLibraryOrders() {
+        if (!supabaseClient) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('library_orders')
+                .select(`
+                    *,
+                    user:profiles!user_id(id, nom_complet, pseudo, email),
+                    publication:academic_library!publication_id(id, title, author_name, pdf_url)
+                `)
+                .eq('status', 'PENDING')
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.error('Erreur getLibraryOrders:', e);
+            return [];
+        }
+    },
+
+    async fulfillLibraryOrder(orderId) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const { error } = await supabaseClient
+            .from('library_orders')
+            .update({ status: 'FULFILLED' })
+            .eq('id', orderId);
+        if (error) throw error;
+    },
+
     async restrictHarasserRecipient(reportId, harasserId, victimId) {
         if (!supabaseClient) throw new Error("Supabase non initialisé");
 
@@ -945,6 +1008,7 @@ function injectNavbar() {
                     <a href="accompagnement.html" class="px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 'accompagnement.html' ? 'bg-indigo-600/30 text-cyan-300 border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">Accompagnement LMD</a>
                     <a href="projets.html" class="px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 'projets.html' ? 'bg-indigo-600/30 text-cyan-300 border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">Projets & Labo</a>
                     <a href="digitalisation.html" class="px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 'digitalisation.html' ? 'bg-indigo-600/30 text-cyan-300 border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">Digitalisation UPKAN</a>
+                    <a href="bibliotheque.html" class="px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 'bibliotheque.html' ? 'bg-indigo-600/30 text-cyan-300 border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">Bibliothèque</a>
                     <a href="adhesion.html" class="px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 'adhesion.html' ? 'bg-indigo-600/30 text-cyan-300 border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">Adhésion</a>
                 </div>
 
@@ -974,6 +1038,7 @@ function injectNavbar() {
             <a href="accompagnement.html" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Accompagnement LMD</a>
             <a href="projets.html" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Projets & Labo</a>
             <a href="digitalisation.html" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Digitalisation UPKAN</a>
+            <a href="bibliotheque.html" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Bibliothèque</a>
             <a href="adhesion.html" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Adhésion</a>
             <div class="pt-4 border-t border-slate-800" id="mobile-auth-container">
                 <button onclick="openAuthModal()" class="w-full text-center px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold shadow">
