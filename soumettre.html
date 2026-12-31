@@ -23,11 +23,11 @@
         <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 space-y-6">
             <div class="flex items-center space-x-4 border-b border-slate-800 pb-4">
                 <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl font-bold">
-                    <i class="fas fa-file-pdf"></i>
+                    <i class="fas fa-book"></i>
                 </div>
                 <div>
                     <h1 class="text-2xl font-black text-white">Soumettre un Ouvrage Académique</h1>
-                    <p class="text-xs text-slate-400">Proposez votre mémoire de Licence, Master ou article scientifique pour publication dans la bibliothèque</p>
+                    <p class="text-xs text-slate-400">Proposez votre mémoire (hébergé sur GitHub Releases, Google Drive ou Zenodo) pour publication</p>
                 </div>
             </div>
 
@@ -92,7 +92,7 @@
                                 <i class="fas fa-image mr-2"></i>Sélectionner une image de couverture
                                 <input type="file" id="pub-cover-file" accept="image/*" onchange="handleCoverSelect(event)" class="hidden" required>
                             </label>
-                            <p class="text-[10px] text-slate-400">Sera automatiquement convertie en WebP ultra léger pour la galerie.</p>
+                            <p class="text-[10px] text-slate-400">Convertie automatiquement en WebP ultra léger (stocké sur Supabase sans saturer le quota).</p>
                         </div>
                     </div>
                 </div>
@@ -103,16 +103,14 @@
                     <textarea id="pub-abstract" rows="4" required placeholder="Rédigez un résumé clair et concis de l'ouvrage..." class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500 resize-none"></textarea>
                 </div>
 
-                <!-- Fichier PDF -->
+                <!-- Lien URL du PDF hébergé sur GitHub Releases ou Cloud externe (Zéro stockage Supabase) -->
                 <div class="space-y-2">
-                    <label class="block text-xs font-bold text-slate-300 uppercase">Fichier PDF Complet du Mémoire</label>
-                    <div class="p-6 rounded-2xl bg-slate-900 border border-dashed border-slate-700 text-center space-y-3">
-                        <i class="fas fa-file-pdf text-3xl text-cyan-400"></i>
-                        <div>
-                            <input type="file" id="pub-pdf-file" accept="application/pdf" required class="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer">
-                        </div>
-                        <p class="text-[10px] text-slate-400">Le document sera stocké de manière sécurisée et soumis à la modération.</p>
+                    <label class="block text-xs font-bold text-slate-300 uppercase">Lien URL direct du PDF (GitHub Releases / Cloud externe)</label>
+                    <div class="relative">
+                        <i class="fas fa-link absolute left-4 top-3.5 text-cyan-400 text-xs"></i>
+                        <input type="url" id="pub-pdf-url" required placeholder="Ex. https://github.com/cdci-upkan/cdci-upkan.github.io/releases/download/v1.0/memoire.pdf" class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
                     </div>
+                    <p class="text-[10px] text-slate-400">💡 Stockez votre PDF gratuitement sur les <strong>GitHub Releases</strong> de votre dépôt et collez le lien de téléchargement direct ici.</p>
                 </div>
 
                 <button type="submit" id="submit-btn" class="w-full py-4 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 hover:opacity-95">
@@ -171,39 +169,19 @@
             const promotion = document.getElementById('pub-promotion').value;
             const keywords = document.getElementById('pub-keywords').value;
             const abstract = document.getElementById('pub-abstract').value;
-            const fileInput = document.getElementById('pub-pdf-file');
-            const file = fileInput.files[0];
+            const pdfUrl = document.getElementById('pub-pdf-url').value;
 
-            if (!file || !selectedCoverBase64) {
-                alert("Veuillez fournir un fichier PDF et une image de couverture.");
+            if (!pdfUrl || !selectedCoverBase64) {
+                alert("Veuillez fournir le lien URL du PDF et une image de couverture.");
                 return;
             }
 
             const btn = document.getElementById('submit-btn');
             btn.disabled = true;
-            btn.textContent = "Téléversement et enregistrement en cours...";
+            btn.textContent = "Enregistrement en cours...";
 
             try {
-                // 1. Uploader le PDF dans Storage Supabase (bucket 'library_pdfs')
-                const fileExt = file.name.split('.').pop();
-                const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
-                const filePath = `${currentProfile.id}/${fileName}`;
-
-                const { error: uploadError } = await supabaseClient.storage
-                    .from('library_pdfs')
-                    .upload(filePath, file);
-
-                if (uploadError) {
-                    throw new Error("Erreur stockage PDF : " + uploadError.message);
-                }
-
-                const { data: publicUrlData } = supabaseClient.storage
-                    .from('library_pdfs')
-                    .getPublicUrl(filePath);
-
-                const pdfUrl = publicUrlData.publicUrl;
-
-                // 2. Enregistrer les métadonnées (avec cover_url, directeur, université, année) dans academic_library
+                // Enregistrer les métadonnées et le lien URL externe dans academic_library
                 const { error: dbError } = await supabaseClient
                     .from('academic_library')
                     .insert([{
