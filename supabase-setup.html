@@ -280,6 +280,27 @@ CREATE POLICY "Creer notification" ON public.notifications FOR INSERT WITH CHECK
 DROP POLICY IF EXISTS "Mettre a jour lecture notification" ON public.notifications;
 CREATE POLICY "Mettre a jour lecture notification" ON public.notifications FOR UPDATE USING (auth.uid() = user_id);
 
+-- 10. CONFIGURATION STORAGE (BUCKET library_pdfs ET POLITIQUES RLS)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('library_pdfs', 'library_pdfs', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Lecture publique library_pdfs" ON storage.objects;
+CREATE POLICY "Lecture publique library_pdfs" ON storage.objects
+    FOR SELECT USING (bucket_id = 'library_pdfs');
+
+DROP POLICY IF EXISTS "Upload auth library_pdfs" ON storage.objects;
+CREATE POLICY "Upload auth library_pdfs" ON storage.objects
+    FOR INSERT WITH CHECK (bucket_id = 'library_pdfs' AND auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Modification propre library_pdfs" ON storage.objects;
+CREATE POLICY "Modification propre library_pdfs" ON storage.objects
+    FOR UPDATE USING (bucket_id = 'library_pdfs' AND auth.uid() = owner);
+
+DROP POLICY IF EXISTS "Suppression propre library_pdfs" ON storage.objects;
+CREATE POLICY "Suppression propre library_pdfs" ON storage.objects
+    FOR DELETE USING (bucket_id = 'library_pdfs' AND (auth.uid() = owner OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND (role = 'admin' OR role = 'cell_lead'))));
+
 -- 7. NOTIFICATIONS EN TEMPS RÉEL
 CREATE TABLE IF NOT EXISTS public.notifications (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
