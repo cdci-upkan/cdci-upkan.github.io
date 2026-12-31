@@ -266,41 +266,39 @@
             container.innerHTML = '';
 
             for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: scale });
+
                 const pageWrapper = document.createElement('div');
-                pageWrapper.className = 'relative mb-6 shadow-2xl bg-white rounded-lg overflow-hidden flex justify-center';
+                pageWrapper.className = 'relative mb-6 shadow-2xl bg-white rounded-lg overflow-hidden flex justify-center flex-shrink-0';
+                pageWrapper.style.width = Math.floor(viewport.width) + 'px';
+                pageWrapper.style.minHeight = Math.floor(viewport.height) + 'px';
                 pageWrapper.id = `page-wrapper-${i}`;
 
                 const canvas = document.createElement('canvas');
-                canvas.className = 'block max-w-full h-auto';
+                canvas.className = 'block';
+
+                // Haute définition (High-DPI / Retina Crispness)
+                const outputScale = window.devicePixelRatio || 1;
+                canvas.width = Math.floor(viewport.width * outputScale);
+                canvas.height = Math.floor(viewport.height * outputScale);
+                canvas.style.width = Math.floor(viewport.width) + 'px';
+                canvas.style.height = Math.floor(viewport.height) + 'px';
+
                 pageWrapper.appendChild(canvas);
                 container.appendChild(pageWrapper);
 
-                await renderPageToCanvas(pdf, i, canvas);
+                const context = canvas.getContext('2d');
+                const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
+
+                const renderContext = {
+                    canvasContext: context,
+                    viewport: viewport,
+                    transform: transform
+                };
+
+                await page.render(renderContext).promise;
             }
-        }
-
-        async function renderPageToCanvas(pdf, pageNum, canvas) {
-            const page = await pdf.getPage(pageNum);
-            const context = canvas.getContext('2d');
-
-            // Haute définition (High-DPI / Retina Crispness)
-            const outputScale = window.devicePixelRatio || 1;
-            const viewport = page.getViewport({ scale: scale });
-
-            canvas.width = Math.floor(viewport.width * outputScale);
-            canvas.height = Math.floor(viewport.height * outputScale);
-            canvas.style.width = Math.floor(viewport.width) + "px";
-            canvas.style.height = Math.floor(viewport.height) + "px";
-
-            const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
-
-            const renderContext = {
-                canvasContext: context,
-                viewport: viewport,
-                transform: transform
-            };
-
-            await page.render(renderContext).promise;
         }
 
         async function zoomIn() {
