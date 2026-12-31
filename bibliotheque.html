@@ -12,6 +12,11 @@
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- PDF.js pour un rendu Canvas sécurisé et sans copie -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
     <link rel="stylesheet" href="css/style.css">
     <style>
         .secure-reader {
@@ -36,7 +41,7 @@
                 </span>
                 <h1 class="text-3xl lg:text-4xl font-black text-white">Bibliothèque Numérique & Mémoires</h1>
                 <p class="text-slate-400 text-sm max-w-2xl">
-                    Explorez les mémoires de Licence, Master et articles scientifiques validés par le CDCI-UPKAN en lecture seule sécurisée.
+                    Explorez les mémoires de Licence, Master et articles scientifiques validés par le CDCI-UPKAN en lecture seule sécurisée (Canvas).
                 </p>
             </div>
             <div>
@@ -67,25 +72,43 @@
         </div>
     </main>
 
-    <!-- MODAL LECTEUR PDF SÉCURISÉ -->
+    <!-- MODAL LECTEUR PDF SÉCURISÉ (PDF.JS CANVAS & CONTRÔLES) -->
     <div id="pdf-reader-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md hidden p-2 sm:p-6">
-        <div class="glass-card w-full max-w-5xl h-[90vh] rounded-3xl border border-indigo-500/30 flex flex-col overflow-hidden relative">
-            <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="glass-card w-full max-w-5xl h-[92vh] rounded-3xl border border-indigo-500/30 flex flex-col overflow-hidden relative shadow-2xl">
+            <!-- Header du Lecteur -->
+            <div class="p-4 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 id="reader-title" class="text-sm font-bold text-white truncate">Titre de l'ouvrage</h3>
+                    <h3 id="reader-title" class="text-sm font-bold text-white truncate max-w-md">Titre de l'ouvrage</h3>
                     <span id="reader-author" class="text-[11px] text-cyan-400 font-mono">Auteur</span>
                 </div>
-                <div class="flex items-center space-x-3">
-                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
-                        <i class="fas fa-shield-alt mr-1"></i>Lecture Seule (Droits d'Auteur Protégés)
-                    </span>
-                    <button onclick="closePdfReader()" class="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-800">
-                        <i class="fas fa-times text-lg"></i>
+
+                <!-- Barre d'outils de navigation et recherche -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center space-x-1 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
+                        <button onclick="prevPage()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold" title="Page précédente"><i class="fas fa-chevron-left"></i></button>
+                        <span class="text-slate-300 px-1">Page <input type="number" id="page-num-input" onchange="goToPage(this.value)" class="w-12 text-center bg-slate-900 border border-slate-700 rounded text-white text-xs font-mono py-0.5" min="1"> / <span id="page-count" class="font-mono">0</span></span>
+                        <button onclick="nextPage()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold" title="Page suivante"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+
+                    <div class="flex items-center space-x-1 bg-slate-950 px-2 py-1.5 rounded-xl border border-slate-800">
+                        <button onclick="zoomOut()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs" title="Zoom Arrière"><i class="fas fa-search-minus"></i></button>
+                        <button onclick="zoomIn()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs" title="Zoom Avant"><i class="fas fa-search-plus"></i></button>
+                    </div>
+
+                    <div class="relative flex items-center">
+                        <input type="text" id="pdf-search-input" placeholder="Rechercher un mot..." onkeydown="if(event.key==='Enter') searchPdfText(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500 pl-3 pr-8">
+                        <button onclick="searchPdfText(document.getElementById('pdf-search-input').value)" class="absolute right-2.5 text-cyan-400 text-xs" title="Rechercher"><i class="fas fa-search"></i></button>
+                    </div>
+
+                    <button onclick="closePdfReader()" class="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-800" title="Fermer">
+                        <i class="fas fa-times text-base"></i>
                     </button>
                 </div>
             </div>
-            <div class="flex-grow bg-slate-950 relative secure-reader" oncopy="return false" oncut="return false" onpaste="return false">
-                <iframe id="pdf-iframe" src="" class="w-full h-full border-0 select-none"></iframe>
+
+            <!-- Canvas Container (Sécurisé : pas de sélection, pas de copie) -->
+            <div class="flex-grow bg-slate-950 overflow-auto flex items-center justify-center p-4 secure-reader" oncopy="return false" oncut="return false" onpaste="return false">
+                <canvas id="pdf-canvas" class="shadow-2xl rounded-lg max-w-full"></canvas>
             </div>
         </div>
     </div>
@@ -95,6 +118,14 @@
     <script>
         let allPublications = [];
         let currentCategoryFilter = 'ALL';
+
+        // Variables PDF.js
+        let pdfDoc = null;
+        let pageNum = 1;
+        let pageRendering = false;
+        let pageNumPending = null;
+        let scale = 1.3;
+        let pdfLoadingTask = null;
 
         document.addEventListener('DOMContentLoaded', async () => {
             setTimeout(async () => {
@@ -210,17 +241,127 @@
             }).join('');
         }
 
-        function openPdfReader(url, title, author) {
+        // --- LECTEUR PDF.JS SÉCURISÉ ---
+        async function openPdfReader(url, title, author) {
             document.getElementById('reader-title').textContent = title;
             document.getElementById('reader-author').textContent = "Auteur : " + author;
-            const cleanUrl = url.includes('#') ? url : url + '#toolbar=0&navpanes=0&scrollbar=0';
-            document.getElementById('pdf-iframe').src = cleanUrl;
             document.getElementById('pdf-reader-modal').classList.remove('hidden');
+
+            try {
+                if (pdfLoadingTask) {
+                    await pdfLoadingTask.destroy();
+                }
+                pdfLoadingTask = pdfjsLib.getDocument(url);
+                pdfDoc = await pdfLoadingTask.promise;
+                document.getElementById('page-count').textContent = pdfDoc.numPages;
+                pageNum = 1;
+                renderPage(pageNum);
+            } catch (err) {
+                console.error("Erreur chargement PDF.js:", err);
+                alert("Impossible de charger le document pour la lecture sécurisée : " + err.message);
+            }
+        }
+
+        function renderPage(num) {
+            pageRendering = true;
+            pdfDoc.getPage(num).then(function(page) {
+                const canvas = document.getElementById('pdf-canvas');
+                const ctx = canvas.getContext('2d');
+                const viewport = page.getViewport({ scale: scale });
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                const renderContext = {
+                    canvasContext: ctx,
+                    viewport: viewport
+                };
+                const renderTask = page.render(renderContext);
+
+                renderTask.promise.then(function() {
+                    pageRendering = false;
+                    if (pageNumPending !== null) {
+                        renderPage(pageNumPending);
+                        pageNumPending = null;
+                    }
+                });
+            });
+
+            document.getElementById('page-num-input').value = num;
+        }
+
+        function queueRenderPage(num) {
+            if (pageRendering) {
+                pageNumPending = num;
+            } else {
+                renderPage(num);
+            }
+        }
+
+        function prevPage() {
+            if (pageNum <= 1) return;
+            pageNum--;
+            queueRenderPage(pageNum);
+        }
+
+        function nextPage() {
+            if (pageNum >= pdfDoc.numPages) return;
+            pageNum++;
+            queueRenderPage(pageNum);
+        }
+
+        function goToPage(val) {
+            const num = parseInt(val);
+            if (isNaN(num) || num < 1 || num > pdfDoc.numPages) {
+                alert(`Veuillez entrer un numéro de page valide entre 1 et ${pdfDoc.numPages}`);
+                document.getElementById('page-num-input').value = pageNum;
+                return;
+            }
+            pageNum = num;
+            queueRenderPage(pageNum);
+        }
+
+        function zoomIn() {
+            scale += 0.2;
+            renderPage(pageNum);
+        }
+
+        function zoomOut() {
+            if (scale <= 0.6) return;
+            scale -= 0.2;
+            renderPage(pageNum);
+        }
+
+        async function searchPdfText(keyword) {
+            if (!keyword || !pdfDoc) return;
+            keyword = keyword.toLowerCase();
+            let foundPage = null;
+
+            for (let i = 1; i <= pdfDoc.numPages; i++) {
+                const page = await pdfDoc.getPage(i);
+                const textContent = await page.getTextContent();
+                const textStr = textContent.items.map(item => item.str).join(' ').toLowerCase();
+                if (textStr.includes(keyword)) {
+                    foundPage = i;
+                    break;
+                }
+            }
+
+            if (foundPage) {
+                pageNum = foundPage;
+                queueRenderPage(pageNum);
+                alert(`Mot-clé "${keyword}" trouvé à la page ${foundPage} !`);
+            } else {
+                alert(`Le mot-clé "${keyword}" n'a pas été trouvé dans ce document.`);
+            }
         }
 
         function closePdfReader() {
             document.getElementById('pdf-reader-modal').classList.add('hidden');
-            document.getElementById('pdf-iframe').src = '';
+            if (pdfLoadingTask) {
+                pdfLoadingTask.destroy();
+                pdfLoadingTask = null;
+            }
+            pdfDoc = null;
         }
 
         async function orderPublication(pubId, title) {
