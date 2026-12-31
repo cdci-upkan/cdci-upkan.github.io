@@ -85,7 +85,7 @@
                 </div>
             </div>
             <div class="flex-grow bg-slate-950 relative secure-reader" oncopy="return false" oncut="return false" onpaste="return false">
-                <iframe id="pdf-iframe" src="" class="w-full h-full border-0 select-none pointer-events-auto" sandbox="allow-scripts allow-same-origin"></iframe>
+                <iframe id="pdf-iframe" src="" class="w-full h-full border-0 select-none"></iframe>
             </div>
         </div>
     </div>
@@ -213,9 +213,8 @@
         function openPdfReader(url, title, author) {
             document.getElementById('reader-title').textContent = title;
             document.getElementById('reader-author').textContent = "Auteur : " + author;
-            // Utiliser le lecteur officiel Mozilla PDF.js pour contourner les blocages X-Frame-Options / CSP de Chrome
-            const pdfjsUrl = `https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(url)}`;
-            document.getElementById('pdf-iframe').src = pdfjsUrl;
+            const cleanUrl = url.includes('#') ? url : url + '#toolbar=0&navpanes=0&scrollbar=0';
+            document.getElementById('pdf-iframe').src = cleanUrl;
             document.getElementById('pdf-reader-modal').classList.remove('hidden');
         }
 
