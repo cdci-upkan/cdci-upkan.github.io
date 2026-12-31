@@ -14,13 +14,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="css/style.css">
     <style>
-        /* Protection Anti-Copie et Anti-Sélection pour le Lecteur Sécurisé */
         .secure-reader {
             -webkit-user-select: none;
             -moz-user-select: none;
             -ms-user-select: none;
             user-select: none;
-            pointer-events: auto;
         }
     </style>
 </head>
@@ -34,11 +32,11 @@
         <div class="glass-card p-8 rounded-3xl border border-indigo-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-2 text-center md:text-left">
                 <span class="px-3.5 py-1.5 rounded-full bg-cyan-950 border border-cyan-500/30 text-cyan-400 text-xs font-semibold uppercase tracking-wider inline-block">
-                    Recherche & Savoir Académique
+                    Galerie des Ouvrages & Recherche Académique
                 </span>
                 <h1 class="text-3xl lg:text-4xl font-black text-white">Bibliothèque Numérique & Mémoires</h1>
                 <p class="text-slate-400 text-sm max-w-2xl">
-                    Consultez en lecture seule les mémoires de Licence, Master et articles scientifiques validés par le CDCI-UPKAN.
+                    Explorez les mémoires de Licence, Master et articles scientifiques validés par le CDCI-UPKAN en lecture seule sécurisée.
                 </p>
             </div>
             <div>
@@ -53,7 +51,7 @@
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="w-full md:w-96 relative">
                 <i class="fas fa-search absolute left-4 top-3.5 text-slate-400 text-xs"></i>
-                <input type="text" id="library-search-input" oninput="filterLibrary()" placeholder="Rechercher par titre, auteur, mots-clés..." class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                <input type="text" id="library-search-input" oninput="filterLibrary()" placeholder="Rechercher par titre, auteur, directeur, mots-clés..." class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
                 <button onclick="setCategoryFilter('ALL')" id="filter-btn-ALL" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow">Tous</button>
@@ -63,14 +61,14 @@
             </div>
         </div>
 
-        <!-- Grille des Ouvrages -->
-        <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="col-span-full text-center py-16 text-slate-400 text-sm">Chargement de la bibliothèque...</div>
+        <!-- Galerie des Ouvrages -->
+        <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div class="col-span-full text-center py-16 text-slate-400 text-sm">Chargement de la galerie...</div>
         </div>
     </main>
 
-    <!-- MODAL LECTEUR PDF SÉCURISÉ (LECTURE SEULE STRICTE) -->
-    <div id="pdf-reader-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/9oid backdrop-blur-md hidden p-2 sm:p-6">
+    <!-- MODAL LECTEUR PDF SÉCURISÉ -->
+    <div id="pdf-reader-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md hidden p-2 sm:p-6">
         <div class="glass-card w-full max-w-5xl h-[90vh] rounded-3xl border border-indigo-500/30 flex flex-col overflow-hidden relative">
             <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
                 <div>
@@ -79,7 +77,7 @@
                 </div>
                 <div class="flex items-center space-x-3">
                     <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
-                        <i class="fas fa-shield-alt mr-1"></i>Mode Lecture Seule (Propriété Intellectuelle Protégée)
+                        <i class="fas fa-shield-alt mr-1"></i>Lecture Seule (Droits d'Auteur Protégés)
                     </span>
                     <button onclick="closePdfReader()" class="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-800">
                         <i class="fas fa-times text-lg"></i>
@@ -120,7 +118,7 @@
                 renderLibrary(allPublications);
             } catch (err) {
                 console.error("Erreur chargement bibliothèque:", err);
-                grid.innerHTML = '<div class="col-span-full text-center py-16 text-red-400 text-xs">Erreur de chargement des publications.</div>';
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-red-400 text-xs">Erreur de chargement de la galerie.</div>';
             }
         }
 
@@ -145,6 +143,7 @@
                 const matchQuery = !query ||
                     p.title.toLowerCase().includes(query) ||
                     p.author_name.toLowerCase().includes(query) ||
+                    (p.director_name && p.director_name.toLowerCase().includes(query)) ||
                     (p.keywords && p.keywords.toLowerCase().includes(query)) ||
                     p.abstract.toLowerCase().includes(query);
                 return matchCat && matchQuery;
@@ -156,41 +155,64 @@
         function renderLibrary(pubs) {
             const grid = document.getElementById('library-grid');
             if (!pubs || pubs.length === 0) {
-                grid.innerHTML = '<div class="col-span-full text-center py-16 text-slate-400 text-xs">Aucune publication trouvée.</div>';
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-slate-400 text-xs">Aucun ouvrage trouvé dans la galerie.</div>';
                 return;
             }
 
-            grid.innerHTML = pubs.map(p => `
-                <div class="glass-card p-6 rounded-3xl border border-indigo-500/20 flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-colors">
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="px-2.5 py-1 rounded-full bg-indigo-950 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold uppercase">
-                                ${p.category} ${p.promotion ? '• ' + p.promotion : ''}
-                            </span>
-                            <span class="text-[10px] text-slate-500 font-mono">${new Date(p.created_at).toLocaleDateString('fr-FR')}</span>
+            grid.innerHTML = pubs.map(p => {
+                const coverImg = p.cover_url ? `<img src="${p.cover_url}" alt="Couverture ${p.title}" class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-300">` : `<div class="w-full h-56 bg-gradient-to-tr from-indigo-950 to-cyan-950 flex items-center justify-center text-cyan-400 font-bold"><i class="fas fa-book-open text-4xl opacity-50"></i></div>`;
+                const university = p.university_name || 'Université Pédagogique de Kananga (UPKAN)';
+                const year = p.academic_year || '2023-2024';
+
+                return `
+                <div class="glass-card rounded-3xl border border-indigo-500/20 overflow-hidden flex flex-col justify-between group hover:border-indigo-500/40 transition-all shadow-xl">
+                    <div>
+                        <!-- Page de Couverture -->
+                        <div class="relative overflow-hidden bg-slate-950">
+                            ${coverImg}
+                            <div class="absolute top-3 left-3">
+                                <span class="px-3 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-indigo-500/30 text-cyan-300 text-[10px] font-black uppercase tracking-wider">
+                                    ${p.category}
+                                </span>
+                            </div>
                         </div>
-                        <h3 class="text-base font-bold text-white leading-snug">${p.title}</h3>
-                        <p class="text-xs text-cyan-400 font-semibold">Par ${p.author_name}</p>
-                        <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">${p.abstract}</p>
-                        ${p.keywords ? `<div class="flex flex-wrap gap-1 pt-1">${p.keywords.split(',').map(k => `<span class="px-2 py-0.5 rounded bg-slate-900 text-[9px] text-slate-400">#${k.trim()}</span>`).join('')}</div>` : ''}
+
+                        <!-- Informations de l'Ouvrage -->
+                        <div class="p-6 space-y-3">
+                            <div class="text-[10px] text-slate-400 font-mono uppercase tracking-wide">
+                                ${university} • ${year}
+                            </div>
+                            <h3 class="text-base font-bold text-white leading-snug group-hover:text-cyan-300 transition-colors">${p.title}</h3>
+
+                            <div class="space-y-1 text-xs">
+                                <p class="text-cyan-400 font-semibold"><i class="fas fa-user-graduate mr-1.5 opacity-70"></i>Auteur : ${p.author_name}</p>
+                                ${p.director_name ? `<p class="text-slate-300"><i class="fas fa-chalkboard-teacher mr-1.5 opacity-70"></i>Directeur : ${p.director_name}</p>` : ''}
+                                <p class="text-slate-400 text-[11px]"><i class="fas fa-graduation-cap mr-1.5 opacity-70"></i>${p.promotion}</p>
+                            </div>
+
+                            <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed pt-2 border-t border-slate-800/80">${p.abstract}</p>
+
+                            ${p.keywords ? `<div class="flex flex-wrap gap-1 pt-1">${p.keywords.split(',').map(k => `<span class="px-2 py-0.5 rounded bg-slate-900 text-[9px] text-slate-400">#${k.trim()}</span>`).join('')}</div>` : ''}
+                        </div>
                     </div>
-                    <div class="pt-4 border-t border-slate-800 flex items-center justify-between gap-2">
-                        <button onclick="openPdfReader('${p.pdf_url.replace(/'/g, "\\'")}', '${p.title.replace(/'/g, "\\'")}', '${p.author_name.replace(/'/g, "\\'")}')" class="flex-grow py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs border border-cyan-500/30 flex items-center justify-center space-x-2">
+
+                    <div class="p-6 pt-0 flex items-center justify-between gap-3">
+                        <button onclick="openPdfReader('${p.pdf_url.replace(/'/g, "\\'")}', '${p.title.replace(/'/g, "\\'")}', '${p.author_name.replace(/'/g, "\\'")}')" class="flex-grow py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs border border-cyan-500/30 flex items-center justify-center space-x-2 shadow">
                             <i class="fas fa-eye"></i>
                             <span>Lire (Lecture Seule)</span>
                         </button>
-                        <button onclick="orderPublication('${p.id}', '${p.title.replace(/'/g, "\\'")}')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow" title="Commander l'exemplaire complet auprès de l'admin">
+                        <button onclick="orderPublication('${p.id}', '${p.title.replace(/'/g, "\\'")}')" class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow" title="Commander l'exemplaire complet auprès de l'admin">
                             <i class="fas fa-shopping-cart"></i>
                         </button>
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function openPdfReader(url, title, author) {
             document.getElementById('reader-title').textContent = title;
             document.getElementById('reader-author').textContent = "Auteur : " + author;
-            // Ajouter #toolbar=0&navpanes=0 pour masquer les barres de téléchargement du PDF dans le navigateur
             const cleanUrl = url.includes('#') ? url : url + '#toolbar=0&navpanes=0&scrollbar=0';
             document.getElementById('pdf-iframe').src = cleanUrl;
             document.getElementById('pdf-reader-modal').classList.remove('hidden');

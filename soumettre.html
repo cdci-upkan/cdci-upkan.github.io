@@ -32,6 +32,7 @@
             </div>
 
             <form onsubmit="handleSubmitPublication(event)" class="space-y-6">
+                <!-- Titre & Auteur -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Titre de l'Ouvrage / Mémoire</label>
@@ -43,6 +44,23 @@
                     </div>
                 </div>
 
+                <!-- Directeur, Université, Année -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Nom du Directeur / Encadreur</label>
+                        <input type="text" id="pub-director" required placeholder="Ex. Prof. Dr. Ing. Nom du Directeur" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Université / Institution</label>
+                        <input type="text" id="pub-university" value="Université Pédagogique de Kananga (UPKAN)" required class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Année Académique</label>
+                        <input type="text" id="pub-year" value="2023-2024" required placeholder="Ex. 2023-2024" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+
+                <!-- Catégorie, Promotion, Mots-clés -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Catégorie</label>
@@ -57,24 +75,43 @@
                         <input type="text" id="pub-promotion" required placeholder="Ex. Master 1 Ingénierie Logicielle" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Mots-clés (séparés par virgule)</label>
+                        <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Mots-clés</label>
                         <input type="text" id="pub-keywords" placeholder="Ex. IA, Réseaux, Java, Supabase" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500">
                     </div>
                 </div>
 
+                <!-- Page de Couverture (Image convertie en WebP) -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-300 uppercase">Page de Couverture (Image)</label>
+                    <div class="flex items-center space-x-4">
+                        <div id="cover-preview-container" class="w-24 h-32 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden text-slate-500 text-xs text-center p-2">
+                            Aperçu Couverture
+                        </div>
+                        <div class="space-y-1">
+                            <label class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold cursor-pointer inline-block border border-cyan-500/30">
+                                <i class="fas fa-image mr-2"></i>Sélectionner une image de couverture
+                                <input type="file" id="pub-cover-file" accept="image/*" onchange="handleCoverSelect(event)" class="hidden" required>
+                            </label>
+                            <p class="text-[10px] text-slate-400">Sera automatiquement convertie en WebP ultra léger pour la galerie.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Résumé -->
                 <div>
                     <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Résumé / Abstract</label>
                     <textarea id="pub-abstract" rows="4" required placeholder="Rédigez un résumé clair et concis de l'ouvrage..." class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-cyan-500 resize-none"></textarea>
                 </div>
 
+                <!-- Fichier PDF -->
                 <div class="space-y-2">
-                    <label class="block text-xs font-bold text-slate-300 uppercase">Fichier PDF Complet (Mémoire / Article)</label>
+                    <label class="block text-xs font-bold text-slate-300 uppercase">Fichier PDF Complet du Mémoire</label>
                     <div class="p-6 rounded-2xl bg-slate-900 border border-dashed border-slate-700 text-center space-y-3">
-                        <i class="fas fa-cloud-upload-alt text-3xl text-cyan-400"></i>
+                        <i class="fas fa-file-pdf text-3xl text-cyan-400"></i>
                         <div>
                             <input type="file" id="pub-pdf-file" accept="application/pdf" required class="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer">
                         </div>
-                        <p class="text-[10px] text-slate-400">Le document sera stocké de manière sécurisée et soumis à la modération du Bureau Exécutif.</p>
+                        <p class="text-[10px] text-slate-400">Le document sera stocké de manière sécurisée et soumis à la modération.</p>
                     </div>
                 </div>
 
@@ -89,6 +126,7 @@
     <script src="js/supabase-config.js"></script>
     <script>
         let currentProfile = null;
+        let selectedCoverBase64 = null;
 
         document.addEventListener('DOMContentLoaded', async () => {
             setTimeout(async () => {
@@ -109,12 +147,26 @@
             }, 300);
         });
 
+        async function handleCoverSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                selectedCoverBase64 = await CDCINewsfeed.compressImageToWebP(file, 600, 0.85);
+                document.getElementById('cover-preview-container').innerHTML = `<img src="${selectedCoverBase64}" class="w-full h-full object-cover">`;
+            } catch (err) {
+                alert("Erreur lecture image de couverture : " + err.message);
+            }
+        }
+
         async function handleSubmitPublication(e) {
             e.preventDefault();
             if (!supabaseClient || !currentProfile) return;
 
             const title = document.getElementById('pub-title').value;
             const authorName = document.getElementById('pub-author').value;
+            const directorName = document.getElementById('pub-director').value;
+            const universityName = document.getElementById('pub-university').value;
+            const academicYear = document.getElementById('pub-year').value;
             const category = document.getElementById('pub-category').value;
             const promotion = document.getElementById('pub-promotion').value;
             const keywords = document.getElementById('pub-keywords').value;
@@ -122,19 +174,19 @@
             const fileInput = document.getElementById('pub-pdf-file');
             const file = fileInput.files[0];
 
-            if (!file) {
-                alert("Veuillez sélectionner un fichier PDF.");
+            if (!file || !selectedCoverBase64) {
+                alert("Veuillez fournir un fichier PDF et une image de couverture.");
                 return;
             }
 
             const btn = document.getElementById('submit-btn');
             btn.disabled = true;
-            btn.textContent = "Téléversement en cours sur le Cloud...";
+            btn.textContent = "Téléversement et enregistrement en cours...";
 
             try {
-                // 1. Uploader le PDF dans le Storage Supabase (bucket 'library_pdfs')
+                // 1. Uploader le PDF dans Storage Supabase (bucket 'library_pdfs')
                 const fileExt = file.name.split('.').pop();
-                const fileName = `${Date.now()}_${Math.random().toString(36.substring(2))}.${fileExt}`;
+                const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
                 const filePath = `${currentProfile.id}/${fileName}`;
 
                 const { error: uploadError } = await supabaseClient.storage
@@ -142,35 +194,37 @@
                     .upload(filePath, file);
 
                 if (uploadError) {
-                    // Si le bucket n'existe pas encore dans Supabase, utiliser un fallback ou avertir
-                    throw new Error("Erreur de téléversement stockage : " + uploadError.message + " (Veuillez créer le bucket 'library_pdfs' public dans Supabase Storage).");
+                    throw new Error("Erreur stockage PDF : " + uploadError.message);
                 }
 
-                // 2. Récupérer l'URL publique du PDF
                 const { data: publicUrlData } = supabaseClient.storage
                     .from('library_pdfs')
                     .getPublicUrl(filePath);
 
                 const pdfUrl = publicUrlData.publicUrl;
 
-                // 3. Enregistrer les métadonnées dans academic_library
+                // 2. Enregistrer les métadonnées (avec cover_url, directeur, université, année) dans academic_library
                 const { error: dbError } = await supabaseClient
                     .from('academic_library')
                     .insert([{
                         author_id: currentProfile.id,
                         title: title,
                         author_name: authorName,
+                        director_name: directorName,
+                        university_name: universityName,
+                        academic_year: academicYear,
                         category: category,
                         promotion: promotion,
                         keywords: keywords,
                         abstract: abstract,
                         pdf_url: pdfUrl,
+                        cover_url: selectedCoverBase64,
                         status: 'PENDING'
                     }]);
 
                 if (dbError) throw dbError;
 
-                alert("🎉 Ouvrage soumis avec succès !\n\nVotre mémoire ou article a été transmis au Bureau Exécutif pour modération. Il apparaîtra dans la bibliothèque publique dès son approbation.");
+                alert("🎉 Ouvrage soumis avec succès !\n\nVotre mémoire ou article a été transmis au Bureau Exécutif pour modération.");
                 window.location.href = 'bibliotheque.html';
             } catch (err) {
                 console.error("Erreur soumission:", err);
