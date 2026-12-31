@@ -213,8 +213,9 @@
         function openPdfReader(url, title, author) {
             document.getElementById('reader-title').textContent = title;
             document.getElementById('reader-author').textContent = "Auteur : " + author;
-            const cleanUrl = url.includes('#') ? url : url + '#toolbar=0&navpanes=0&scrollbar=0';
-            document.getElementById('pdf-iframe').src = cleanUrl;
+            // Utiliser le lecteur officiel Mozilla PDF.js pour contourner les blocages X-Frame-Options / CSP de Chrome
+            const pdfjsUrl = `https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(url)}`;
+            document.getElementById('pdf-iframe').src = pdfjsUrl;
             document.getElementById('pdf-reader-modal').classList.remove('hidden');
         }
 
