@@ -145,6 +145,19 @@
                     </div>
                 </div>
 
+                <!-- Suivi Soumissions Académiques -->
+                <div class="glass-card p-6 rounded-3xl border border-indigo-500/20 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
+                            <i class="fas fa-book mr-2 text-cyan-400"></i>Mes Ouvrages Soumis
+                        </h3>
+                        <a href="soumettre.html" class="text-[10px] text-cyan-400 font-bold hover:underline">+ Soumettre</a>
+                    </div>
+                    <div id="user-submissions-container" class="space-y-3 text-xs">
+                        <span class="text-slate-500 italic">Chargement...</span>
+                    </div>
+                </div>
+
                 <!-- Encadrement Clinique LMD -->
                 <div class="glass-card p-6 rounded-3xl border border-indigo-500/20 space-y-4">
                     <h3 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2">Clinique de Rédaction</h3>
@@ -436,6 +449,7 @@
 
                 // Initialiser le Fil d'Actualités & la Messagerie Realtime
                 loadFeedPosts();
+                loadUserSubmissions();
                 await CDCIMessaging.markDeliveredMessages();
                 await updateUnreadBadge();
                 await updateNotificationBadge();
@@ -997,6 +1011,64 @@
                 loadFeedPosts();
             } catch (err) {
                 alert("Erreur lors de la suppression : " + err.message);
+            }
+        }
+
+        async function loadUserSubmissions() {
+            const container = document.getElementById('user-submissions-container');
+            if (!supabaseClient || !currentProfile) return;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('academic_library')
+                    .select('*')
+                    .eq('author_id', currentProfile.id)
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    container.innerHTML = '<p class="text-slate-500 italic">Aucune soumission pour le moment.</p>';
+                    return;
+                }
+
+                container.innerHTML = data.map(s => {
+                    let badgeBg = 'bg-amber-950 text-amber-400 border-amber-500/30';
+                    let statusLabel = 'En attente de modération';
+                    if (s.status === 'APPROVED') {
+                        badgeBg = 'bg-emerald-950 text-emerald-400 border-emerald-500/30';
+                        statusLabel = 'Approuvé & Publié';
+                    } else if (s.status === 'CHANGES_REQUESTED') {
+                        badgeBg = 'bg-rose-950 text-rose-400 border-rose-500/30';
+                        statusLabel = 'Modifications requises ⚠️';
+                    } else if (s.status === 'REJECTED') {
+                        badgeBg = 'bg-red-950 text-red-400 border-red-500/30';
+                        statusLabel = 'Rejeté';
+                    }
+
+                    return `
+                    <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase ${badgeBg}">${statusLabel}</span>
+                            <span class="text-[9px] text-slate-500 font-mono">${new Date(s.created_at).toLocaleDateString('fr-FR')}</span>
+                        </div>
+                        <h4 class="font-bold text-white text-xs">${s.title}</h4>
+                        <p class="text-[11px] text-cyan-400">${s.category} • ${s.promotion}</p>
+                        ${s.admin_feedback ? `
+                            <div class="p-2 rounded-lg bg-rose-950/40 border border-rose-500/30 text-[11px] text-rose-300">
+                                <strong class="block text-rose-400 mb-0.5"><i class="fas fa-exclamation-circle mr-1"></i>Remarques admin :</strong>
+                                ${s.admin_feedback}
+                            </div>
+                        ` : ''}
+                        <div class="pt-1 flex justify-end space-x-2">
+                            <a href="${s.pdf_url}" target="_blank" class="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 text-[10px] font-semibold">Voir PDF</a>
+                            <a href="soumettre.html" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">Mettre à jour</a>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error("Erreur chargement soumissions utilisateur:", err);
+                container.innerHTML = '<p class="text-red-400 italic">Erreur de chargement.</p>';
             }
         }
 

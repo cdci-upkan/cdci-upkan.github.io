@@ -843,6 +843,15 @@ const CDCIAdmin = {
         if (error) throw error;
     },
 
+    async requestChangesLibraryPublication(pubId, feedback) {
+        if (!supabaseClient) throw new Error("Supabase non initialisé");
+        const { error } = await supabaseClient
+            .from('academic_library')
+            .update({ status: 'CHANGES_REQUESTED', admin_feedback: feedback })
+            .eq('id', pubId);
+        if (error) throw error;
+    },
+
     async rejectLibraryPublication(pubId) {
         if (!supabaseClient) throw new Error("Supabase non initialisé");
         const { error } = await supabaseClient
